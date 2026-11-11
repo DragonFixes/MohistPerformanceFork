@@ -30,7 +30,7 @@ public class VersionCommand extends BukkitCommand {
         if (!testPermission(sender)) return true;
 
         if (args.length == 0) {
-            sender.sendMessage("This server is running " + Bukkit.getName() + " version " + Bukkit.getVersion() + " (Implementing API version " + Bukkit.getBukkitVersion()  + ", Forge version " + MohistMC.versionInfo.forge() + ", NeoForge version " + MohistMC.versionInfo.neoforge() +  ")");
+            sender.sendMessage("§8[§3Server§8] §7This server is running §b" + Bukkit.getName() + " §7version §a" + Bukkit.getVersion() + " §8(§7Implementing API version §a" + Bukkit.getBukkitVersion() + "§8, §7Forge version §a" + MohistMC.versionInfo.forge() + "§8, §7NeoForge version §a" + MohistMC.versionInfo.neoforge() + "§8)");
         } else {
             StringBuilder name = new StringBuilder();
 
@@ -59,8 +59,8 @@ public class VersionCommand extends BukkitCommand {
             }
 
             if (!found) {
-                sender.sendMessage("This server is not running any plugin by that name.");
-                sender.sendMessage("Use /plugins to get a list of plugins.");
+                sender.sendMessage("§8[§3Server§8] §cThis server is not running any plugin by that name§8.");
+                sender.sendMessage("§7Use §b/plugins §7to get a list of plugins§8.");
             }
         }
         return true;
@@ -68,26 +68,26 @@ public class VersionCommand extends BukkitCommand {
 
     private void describeToSender(@NotNull Plugin plugin, @NotNull CommandSender sender) {
         PluginDescriptionFile desc = plugin.getDescription();
-        sender.sendMessage(ChatColor.GREEN + desc.getName() + ChatColor.WHITE + " version " + ChatColor.GREEN + desc.getVersion());
+        sender.sendMessage("§8[§3Server§8] §b" + desc.getName() + " §7version §a" + desc.getVersion());
 
         if (desc.getDescription() != null) {
-            sender.sendMessage(desc.getDescription());
+            sender.sendMessage("§7" + desc.getDescription());
         }
 
         if (desc.getWebsite() != null) {
-            sender.sendMessage("Website: " + ChatColor.GREEN + desc.getWebsite());
+            sender.sendMessage("§7Website§8: §b" + desc.getWebsite());
         }
 
         if (!desc.getAuthors().isEmpty()) {
             if (desc.getAuthors().size() == 1) {
-                sender.sendMessage("Author: " + getNameList(desc.getAuthors()));
+                sender.sendMessage("§7Author§8: " + getNameList(desc.getAuthors()));
             } else {
-                sender.sendMessage("Authors: " + getNameList(desc.getAuthors()));
+                sender.sendMessage("§7Authors§8: " + getNameList(desc.getAuthors()));
             }
         }
 
         if (!desc.getContributors().isEmpty()) {
-            sender.sendMessage("Contributors: " + getNameList(desc.getContributors()));
+            sender.sendMessage("§7Contributors§8: " + getNameList(desc.getContributors()));
         }
     }
 
@@ -97,7 +97,7 @@ public class VersionCommand extends BukkitCommand {
 
         for (int i = 0; i < names.size(); i++) {
             if (result.length() > 0) {
-                result.append(ChatColor.WHITE);
+                result.append(ChatColor.DARK_GRAY);
 
                 if (i < names.size() - 1) {
                     result.append(", ");
@@ -106,7 +106,7 @@ public class VersionCommand extends BukkitCommand {
                 }
             }
 
-            result.append(ChatColor.GREEN);
+            result.append(ChatColor.AQUA);
             result.append(names.get(i));
         }
 
