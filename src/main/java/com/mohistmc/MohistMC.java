@@ -3,6 +3,7 @@ package com.mohistmc;
 import com.mohistmc.eventhandler.EventDispatcherRegistry;
 import com.mohistmc.i18n.i18n;
 import com.mohistmc.plugins.MohistProxySelector;
+import com.mohistmc.util.FileI18n;
 import com.mohistmc.util.I18n;
 import com.mohistmc.util.VersionInfo;
 import java.net.ProxySelector;
@@ -46,7 +47,9 @@ public class MohistMC {
 
     public static void initVersion() {
         String mohist_lang = MohistConfig.yml.getString("mohist.lang", Locale.getDefault().toString());
-        i18n = new i18n(MohistMC.class.getClassLoader(), mohist_lang);
+        i18n = FileI18n.isFileMode(mohist_lang)
+                ? new FileI18n(MohistMC.class.getClassLoader())
+                : new i18n(MohistMC.class.getClassLoader(), mohist_lang);
 
         Map<String, String> arguments = new HashMap<>();
         String[] cbs = CraftServer.class.getPackage().getImplementationVersion().split("-");

@@ -71,7 +71,10 @@ public class MohistConfigUtil {
     }
 
     public static void i18n() {
-        MohistMCStart.i18n = new i18n(MohistMCStart.class.getClassLoader(), MOHISTLANG());
+        // "file" makes the server read locale.properties; the launcher has no
+        // such file and prints its startup messages in English.
+        String lang = MOHISTLANG();
+        MohistMCStart.i18n = new i18n(MohistMCStart.class.getClassLoader(), "file".equalsIgnoreCase(lang) ? "en_US" : lang);
     }
 
     public static void save() {
