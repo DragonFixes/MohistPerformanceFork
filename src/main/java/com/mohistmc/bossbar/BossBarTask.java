@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import org.bukkit.NamespacedKey;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
@@ -128,7 +129,7 @@ public abstract class BossBarTask {
             return;
         }
         tickerRegistered = true;
-        MinecraftForge.EVENT_BUS.addListener((TickEvent.ServerTickEvent event) -> {
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, TickEvent.ServerTickEvent.class, event -> {
             if (event.phase == TickEvent.Phase.END) {
                 TPSBarTask.instance().tick();
                 RamBarTask.instance().tick();
