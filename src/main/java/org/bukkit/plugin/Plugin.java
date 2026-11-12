@@ -38,6 +38,16 @@ public interface Plugin extends TabExecutor {
     public PluginDescriptionFile getDescription();
 
     /**
+     * Returns the plugin's metadata, as declared in its plugin.yml.
+     *
+     * @return the plugin's metadata
+     */
+    @NotNull
+    default io.papermc.paper.plugin.configuration.PluginMeta getPluginMeta() {
+        return getDescription();
+    }
+
+    /**
      * Gets a {@link FileConfiguration} for this plugin, read through
      * "config.yml"
      * <p>

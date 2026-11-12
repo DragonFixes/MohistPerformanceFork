@@ -199,7 +199,7 @@ import java.util.regex.Pattern;
  *      inferno.burningdeaths: true
  *</pre></blockquote>
  */
-public final class PluginDescriptionFile {
+public final class PluginDescriptionFile implements io.papermc.paper.plugin.configuration.PluginMeta {
     private static final Pattern VALID_NAME = Pattern.compile("^[A-Za-z0-9 _.-]+$");
     private static final ThreadLocal<Yaml> YAML = new ThreadLocal<Yaml>() {
         @Override
@@ -938,6 +938,18 @@ public final class PluginDescriptionFile {
     @NotNull
     public Set<PluginAwareness> getAwareness() {
         return awareness;
+    }
+
+    @NotNull
+    @Override
+    public String getDisplayName() {
+        return getFullName();
+    }
+
+    @NotNull
+    @Override
+    public String getMainClass() {
+        return getMain();
     }
 
     /**

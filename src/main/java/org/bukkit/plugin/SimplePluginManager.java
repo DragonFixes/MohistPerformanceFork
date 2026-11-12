@@ -151,6 +151,9 @@ public final class SimplePluginManager implements PluginManager {
                 if (name.equalsIgnoreCase("bukkit") || name.equalsIgnoreCase("minecraft") || name.equalsIgnoreCase("mojang")) {
                     server.getLogger().log(Level.SEVERE, I18n.as("minecraftserver.plugin.load.error1",file.getPath(), directory.getPath()));
                     continue;
+                } else if (name.equals(io.papermc.paper.SparksFly.ID) && !io.papermc.paper.SparksFly.isPluginPreferred()) {
+                    server.getLogger().info("The spark plugin will not be loaded as this server bundles the spark profiler.");
+                    continue;
                 } else if (description.rawName.indexOf(' ') != -1) {
                     server.getLogger().log(Level.SEVERE, I18n.as("minecraftserver.plugin.load.error2",file.getPath(), directory.getPath()));
                     continue;

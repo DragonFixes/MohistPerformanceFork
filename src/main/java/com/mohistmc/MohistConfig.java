@@ -270,6 +270,14 @@ public class MohistConfig {
     public static int custom_lava_speed_nether;
     public static String ping_status_version;
 
+    public static boolean spark_enabled;
+    public static boolean spark_enable_immediately;
+
+    private static void spark() {
+        spark_enabled = getBoolean("spark.enabled", true);
+        spark_enable_immediately = getBoolean("spark.enable-immediately", false);
+    }
+
     private static void mohist() {
         show_logo = getBoolean("mohist.show_logo", true);
         mohist_lang = getString("mohist.lang", Locale.getDefault().toString());

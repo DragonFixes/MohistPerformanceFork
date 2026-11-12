@@ -456,18 +456,18 @@ project(':mohist') {
         dest layout.buildDirectory.dir("libraries")
     }
 
-    // spark ships inside the server jar so offline servers get the profiler too;
-    // the launcher extracts it and BundledModLocator loads it as a Forge mod.
-    task downloadSparkForge(type: Download) {
-        src project.spark_forge_url
-        dest layout.buildDirectory.file("spark/spark-${project.spark_forge_version}-forge.jar")
+    // spark-paper ships inside the server jar so offline servers get the profiler
+    // too; the launcher extracts it and io.papermc.paper.SparksFly loads it.
+    task downloadSparkPaper(type: Download) {
+        src project.spark_paper_url
+        dest layout.buildDirectory.file("spark/spark-paper-${project.spark_paper_version}.jar")
         overwrite false
     }
 
-    task verifySparkForge(type: de.undercouch.gradle.tasks.download.Verify, dependsOn: downloadSparkForge) {
-        src layout.buildDirectory.file("spark/spark-${project.spark_forge_version}-forge.jar")
+    task verifySparkPaper(type: de.undercouch.gradle.tasks.download.Verify, dependsOn: downloadSparkPaper) {
+        src layout.buildDirectory.file("spark/spark-paper-${project.spark_paper_version}.jar")
         algorithm 'SHA-512'
-        checksum project.spark_forge_sha512
+        checksum project.spark_paper_sha512
     }
 
     dependencies {
@@ -755,7 +755,7 @@ project(':mohist') {
         }
     }
 
-    task mohistJar(type: Jar, dependsOn: [packageLibraries, genServerBinPatches, verifySparkForge, project(':mohistlauncher').tasks.jar]) {
+    task mohistJar(type: Jar, dependsOn: [packageLibraries, genServerBinPatches, verifySparkPaper, project(':mohistlauncher').tasks.jar]) {
         archiveClassifier = 'server'
         archiveExtension = 'jar'
         archiveBaseName = 'mohist'
@@ -827,8 +827,8 @@ project(':mohist') {
             rename { 'data/mohistplugins-' + MC_VERSION + '.jar' }
         }
 
-        from(downloadSparkForge.outputs) {
-            rename { 'data/spark-forge.jar' }
+        from(downloadSparkPaper.outputs) {
+            rename { 'data/spark-paper.jar' }
         }
 
         from(zipTree(project(':mohistlauncher').tasks.jar.outputs.getFiles().asPath.replace(".jar", "-all.jar"))) {

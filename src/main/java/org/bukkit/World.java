@@ -55,6 +55,16 @@ public interface World extends RegionAccessor, WorldInfo, PluginMessageRecipient
     int getEntityCount();
 
     /**
+     * @return the number of block entities in this world's loaded chunks
+     */
+    int getTileEntityCount();
+
+    /**
+     * @return the number of loaded chunks in this world
+     */
+    int getChunkCount();
+
+    /**
      * @return The amount of Tickable Tile Entities in this world
      */
     int getTickableTileEntityCount();

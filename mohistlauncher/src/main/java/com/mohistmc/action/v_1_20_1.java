@@ -5,7 +5,6 @@ import com.mohistmc.config.MohistConfigUtil;
 import com.mohistmc.tools.FileUtils;
 import com.mohistmc.tools.JarTool;
 import com.mohistmc.tools.SHA256;
-import com.mohistmc.util.BundledSpark;
 import com.mohistmc.util.DataParser;
 import com.mohistmc.util.I18n;
 import com.mohistmc.util.MohistModuleManager;
@@ -179,11 +178,8 @@ public class v_1_20_1 {
         }
 
         private void installBundledSpark() {
-            boolean load = BundledSpark.shouldLoad();
-            System.setProperty(BundledSpark.PROPERTY, Boolean.toString(load));
-            if (load) {
-                copyFileFromJar(new File(libPath, BundledSpark.JAR_PATH), BundledSpark.JAR_RESOURCE);
-            }
+            // Read by io.papermc.paper.SparksFly, which decides at runtime whether to enable it.
+            copyFileFromJar(new File(libPath, "com/mohistmc/builtin/spark-paper.jar"), "data/spark-paper.jar");
         }
 
         protected void libPath() throws Exception {

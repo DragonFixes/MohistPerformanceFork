@@ -259,6 +259,29 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     }
 
     @Override
+    public int getTileEntityCount() {
+        int count = 0;
+        for (ChunkHolder holder : world.getChunkSource().chunkMap.visibleChunkMap.values()) {
+            net.minecraft.world.level.chunk.LevelChunk chunk = holder.getFullChunkNow();
+            if (chunk != null) {
+                count += chunk.getBlockEntities().size();
+            }
+        }
+        return count;
+    }
+
+    @Override
+    public int getChunkCount() {
+        int count = 0;
+        for (ChunkHolder holder : world.getChunkSource().chunkMap.visibleChunkMap.values()) {
+            if (holder.getFullChunkNow() != null) {
+                ++count;
+            }
+        }
+        return count;
+    }
+
+    @Override
     public Chunk[] getLoadedChunks() {
         Long2ObjectLinkedOpenHashMap<ChunkHolder> chunks = world.getChunkSource().chunkMap.visibleChunkMap;
         return chunks.values().stream().map(ChunkHolder::getFullChunkNow).filter(Objects::nonNull).map(CraftChunk::new).toArray(Chunk[]::new);

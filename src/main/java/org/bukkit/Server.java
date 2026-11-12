@@ -250,6 +250,22 @@ public interface Server extends PluginMessageRecipient {
     public DataPackManager getDataPackManager();
 
     /**
+     * Gets the datapack manager, in the form of Paper's datapack API.
+     *
+     * @return the datapack manager
+     */
+    @NotNull
+    io.papermc.paper.datapack.DatapackManager getDatapackManager();
+
+    /**
+     * Gets the folder plugins are loaded from.
+     *
+     * @return the plugins folder
+     */
+    @NotNull
+    File getPluginsFolder();
+
+    /**
      * Gets the server resource pack uri, or empty string if not specified.
      *
      * @return the server resource pack uri, otherwise empty string

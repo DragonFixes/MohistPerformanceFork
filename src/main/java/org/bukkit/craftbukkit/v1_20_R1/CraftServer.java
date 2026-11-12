@@ -298,6 +298,8 @@ public final class CraftServer implements Server {
     public String minimumAPI;
     public CraftScoreboardManager scoreboardManager;
     public CraftDataPackManager dataPackManager;
+    public io.papermc.paper.SparksFly spark;
+    private io.papermc.paper.datapack.PaperDatapackManager datapackManager;
     public boolean playerCommandState;
     private boolean printSaveWarning;
     private CraftIconCache icon;
@@ -325,11 +327,13 @@ public final class CraftServer implements Server {
         this.structureManager = new CraftStructureManager(console.getStructureManager());
         this.scoreboardManager = new CraftScoreboardManager(console, new ServerScoreboard(console));
         this.dataPackManager = new CraftDataPackManager(this.getServer().getPackRepository());
+        this.datapackManager = new io.papermc.paper.datapack.PaperDatapackManager(this.getServer().getPackRepository());
         Bukkit.setServer(this);
 
         CraftRegistry.setMinecraftRegistry(console.registryAccess());
 
         ForgeInjectBukkit.init();
+        this.spark = new io.papermc.paper.SparksFly(this);
 
         // Register all the Enchantments and PotionTypes now so we can stop new registration immediately after
         Enchantments.SHARPNESS.getClass();
@@ -436,6 +440,7 @@ public final class CraftServer implements Server {
         ForgeEventHandler.init();
         pluginManager.registerInterface(JavaPluginLoader.class);
         File pluginFolder = (File) console.options.valueOf("plugins");
+        this.spark.enableEarlyIfRequested();
 
         if (pluginFolder.exists()) {
             Plugin[] plugins = pluginManager.loadPlugins(pluginFolder);
@@ -452,6 +457,8 @@ public final class CraftServer implements Server {
         } else {
             pluginFolder.mkdir();
         }
+        this.spark.registerCommandBeforePlugins(this);
+        this.spark.enableBeforePlugins();
     }
 
     public void enablePlugins(PluginLoadOrder type) {
@@ -469,6 +476,8 @@ public final class CraftServer implements Server {
         }
         if (type == PluginLoadOrder.POSTWORLD) {
             MohistPlugin.init(this);
+            this.spark.registerCommandAfterPlugins(this);
+            this.spark.enableAfterPlugins(this);
             // Spigot start - Allow vanilla commands to be forced to be the main command
             setVanillaCommands(true);
             commandMap.setFallbackCommands();
@@ -484,6 +493,7 @@ public final class CraftServer implements Server {
     }
 
     public void disablePlugins() {
+        this.spark.disable();
         pluginManager.disablePlugins();
     }
 
@@ -739,6 +749,16 @@ public final class CraftServer implements Server {
     @Override
     public DataPackManager getDataPackManager() {
         return this.dataPackManager;
+    }
+
+    @Override
+    public io.papermc.paper.datapack.DatapackManager getDatapackManager() {
+        return this.datapackManager;
+    }
+
+    @Override
+    public File getPluginsFolder() {
+        return (File) this.console.options.valueOf("plugins");
     }
 
     @Override

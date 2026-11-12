@@ -572,11 +572,12 @@
        });
     }
  
-@@ -798,14 +_,16 @@
+@@ -798,14 +_,17 @@
  
     public void m_5705_(BooleanSupplier p_129871_) {
        long i = Util.m_137569_();
 +      net.minecraftforge.event.ForgeEventFactory.onPreServerTick(p_129871_, this);
++      this.server.spark.tickStart(); // Paper - spark
        ++this.f_129766_;
        this.m_5703_(p_129871_);
        if (i - this.f_129724_ >= 5000000000L) {
@@ -590,12 +591,14 @@
           f_129750_.debug("Autosave started");
           this.f_129754_.m_6180_("save");
           this.m_195514_(true, false, false);
-@@ -819,11 +_,24 @@
+@@ -819,11 +_,26 @@
        long k = Util.m_137569_();
        this.f_129735_.m_13755_(k - i);
        this.f_129754_.m_7238_();
 +      org.spigotmc.WatchdogThread.tick(); // Spigot
 +      WatchMohist.update();
++      this.server.spark.executeMainThreadTasks(); // Paper - spark
++      this.server.spark.tickEnd((double) (k - i) / 1_000_000D); // Paper - spark
 +      net.minecraftforge.event.ForgeEventFactory.onPostServerTick(p_129871_, this);
 +   }
 +
