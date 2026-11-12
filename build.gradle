@@ -456,6 +456,20 @@ project(':mohist') {
         dest layout.buildDirectory.dir("libraries")
     }
 
+    // spark ships inside the server jar so offline servers get the profiler too;
+    // the launcher extracts it and BundledModLocator loads it as a Forge mod.
+    task downloadSparkForge(type: Download) {
+        src project.spark_forge_url
+        dest layout.buildDirectory.file("spark/spark-${project.spark_forge_version}-forge.jar")
+        overwrite false
+    }
+
+    task verifySparkForge(type: de.undercouch.gradle.tasks.download.Verify, dependsOn: downloadSparkForge) {
+        src layout.buildDirectory.file("spark/spark-${project.spark_forge_version}-forge.jar")
+        algorithm 'SHA-512'
+        checksum project.spark_forge_sha512
+    }
+
     dependencies {
         testImplementation 'org.junit.jupiter:junit-jupiter-api:5.7.0'
         testImplementation 'org.junit.vintage:junit-vintage-engine:5.+'
@@ -741,7 +755,7 @@ project(':mohist') {
         }
     }
 
-    task mohistJar(type: Jar, dependsOn: [packageLibraries, genServerBinPatches, project(':mohistlauncher').tasks.jar]) {
+    task mohistJar(type: Jar, dependsOn: [packageLibraries, genServerBinPatches, verifySparkForge, project(':mohistlauncher').tasks.jar]) {
         archiveClassifier = 'server'
         archiveExtension = 'jar'
         archiveBaseName = 'mohist'
@@ -811,6 +825,10 @@ project(':mohist') {
 
         from(project(':mohistplugins').tasks.jar.outputs) {
             rename { 'data/mohistplugins-' + MC_VERSION + '.jar' }
+        }
+
+        from(downloadSparkForge.outputs) {
+            rename { 'data/spark-forge.jar' }
         }
 
         from(zipTree(project(':mohistlauncher').tasks.jar.outputs.getFiles().asPath.replace(".jar", "-all.jar"))) {

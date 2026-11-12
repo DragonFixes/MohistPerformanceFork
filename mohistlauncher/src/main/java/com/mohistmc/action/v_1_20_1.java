@@ -5,6 +5,7 @@ import com.mohistmc.config.MohistConfigUtil;
 import com.mohistmc.tools.FileUtils;
 import com.mohistmc.tools.JarTool;
 import com.mohistmc.tools.SHA256;
+import com.mohistmc.util.BundledSpark;
 import com.mohistmc.util.DataParser;
 import com.mohistmc.util.I18n;
 import com.mohistmc.util.MohistModuleManager;
@@ -65,6 +66,7 @@ public class v_1_20_1 {
             copyFileFromJar(mclanguage, "data/mclanguage-" + mcVer + "-" + forgeVer + ".jar");
             copyFileFromJar(lowcodelanguage, "data/lowcodelanguage-" + mcVer + "-" + forgeVer + ".jar");
             copyFileFromJar(mohistplugin, "data/mohistplugins-" + mcVer + ".jar");
+            installBundledSpark();
 
             if (!needsInstall()) return;
             MohistModuleManager.INSTANCE.init(DataParser.launchArgs);
@@ -174,6 +176,14 @@ public class v_1_20_1 {
             fw.close();
 
             System.out.println(I18n.as("installation.finished"));
+        }
+
+        private void installBundledSpark() {
+            boolean load = BundledSpark.shouldLoad();
+            System.setProperty(BundledSpark.PROPERTY, Boolean.toString(load));
+            if (load) {
+                copyFileFromJar(new File(libPath, BundledSpark.JAR_PATH), BundledSpark.JAR_RESOURCE);
+            }
         }
 
         protected void libPath() throws Exception {

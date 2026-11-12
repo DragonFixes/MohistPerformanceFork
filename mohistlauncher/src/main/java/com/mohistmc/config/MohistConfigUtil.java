@@ -66,6 +66,19 @@ public class MohistConfigUtil {
         return yml.getBoolean(key, true);
     }
 
+    /**
+     * Whether the spark profiler bundled in the server jar is loaded as a mod,
+     * the counterpart of Paper's {@code spark.enabled}.
+     */
+    public static boolean SPARK_ENABLED() {
+        String key = "spark.enabled";
+        if (yml.get(key) == null) {
+            yml.set(key, true);
+            save();
+        }
+        return yml.getBoolean(key, true);
+    }
+
     public static boolean aBoolean(String key, boolean defaultReturn) {
         return yml.getBoolean(key, defaultReturn);
     }
