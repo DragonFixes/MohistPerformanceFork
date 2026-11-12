@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import net.minecraft.advancements.critereon.NbtPredicate;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NumericTag;
@@ -20,8 +21,12 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.RecipeBook;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import org.bukkit.craftbukkit.v1_20_R1.persistence.CraftPersistentDataContainer;
@@ -219,7 +224,29 @@ public final class PlayerDataModifier {
             player.hurtDuration = player.hurtTime;
         }),
         ABSORPTION_AMOUNT("AbsorptionAmount", NUMBER, false, (player, value) -> player.setAbsorptionAmount(floatValue(value))),
-        ATTRIBUTES("Attributes", COMPOUND_LIST, false, (player, value) -> player.getAttributes().load((ListTag) value)),
+        ATTRIBUTES("Attributes", COMPOUND_LIST, false, (player, value) -> {
+            // AttributeInstance.load only adds modifiers, so the saved
+            // (permanent) ones are dropped first and the new list re-adds
+            // what remains. Equipment modifiers are transient, never saved,
+            // and stay in place.
+            for (Tag entry : player.getAttributes().save()) {
+                CompoundTag attributeTag = (CompoundTag) entry;
+                AttributeInstance instance = BuiltInRegistries.ATTRIBUTE
+                        .getOptional(ResourceLocation.tryParse(attributeTag.getString("Name")))
+                        .map(player.getAttributes()::getInstance)
+                        .orElse(null);
+                if (instance == null) {
+                    continue;
+                }
+                for (Tag modifierTag : attributeTag.getList("Modifiers", Tag.TAG_COMPOUND)) {
+                    AttributeModifier modifier = AttributeModifier.load((CompoundTag) modifierTag);
+                    if (modifier != null) {
+                        instance.removePermanentModifier(modifier.getId());
+                    }
+                }
+            }
+            player.getAttributes().load((ListTag) value);
+        }),
         ACTIVE_EFFECTS("ActiveEffects", COMPOUND_LIST, true, (player, value) -> {
             player.removeAllEffects(EntityPotionEffectEvent.Cause.COMMAND);
             if (value != null) {
@@ -245,12 +272,10 @@ public final class PlayerDataModifier {
                 player.getInventory().load((ListTag) value);
             }
         }),
-        SELECTED_ITEM_SLOT("SelectedItemSlot", NUMBER, false, (player, value) -> {
+        SELECTED_ITEM_SLOT("SelectedItemSlot", tag -> tag instanceof NumericTag number && Inventory.isHotbarSlot(number.getAsInt()), false, (player, value) -> {
             int slot = intValue(value);
-            if (Inventory.isHotbarSlot(slot)) {
-                player.getInventory().selected = slot;
-                player.connection.send(new ClientboundSetCarriedItemPacket(slot));
-            }
+            player.getInventory().selected = slot;
+            player.connection.send(new ClientboundSetCarriedItemPacket(slot));
         }),
         // Not saved to disk: NbtPredicate adds it so /data can see the held item.
         SELECTED_ITEM("SelectedItem", COMPOUND, true, (player, value) -> {
@@ -273,6 +298,9 @@ public final class PlayerDataModifier {
         ENDER_ITEMS("EnderItems", COMPOUND_LIST, true, (player, value) ->
                 player.getEnderChestInventory().fromTag(value == null ? new ListTag() : (ListTag) value)),
         RECIPE_BOOK("recipeBook", COMPOUND, false, (player, value) -> {
+            // fromNbt only adds recipes, so the book is emptied first; the
+            // init packet then replaces the client's copy wholesale.
+            player.getRecipeBook().copyOverData(new RecipeBook());
             player.getRecipeBook().fromNbt((CompoundTag) value, player.server.getRecipeManager());
             player.getRecipeBook().sendInitialRecipeBook(player);
         });
