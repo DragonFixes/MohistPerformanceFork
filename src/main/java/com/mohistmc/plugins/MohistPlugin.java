@@ -3,6 +3,7 @@ package com.mohistmc.plugins;
 import com.mohistmc.MohistConfig;
 import com.mohistmc.ai.koukou.AIConfig;
 import com.mohistmc.ai.koukou.ApiController;
+import com.mohistmc.bossbar.BossBarTask;
 import com.mohistmc.plugins.back.BackCommands;
 import com.mohistmc.plugins.back.BackConfig;
 import com.mohistmc.plugins.ban.BanConfig;
@@ -24,12 +25,15 @@ import java.util.Map;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.bukkit.Server;
+import org.bukkit.craftbukkit.v1_20_R1.entity.CraftPlayer;
 import org.bukkit.command.Command;
 import org.bukkit.event.Event;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.PrepareAnvilEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.server.PluginEnableEvent;
 import org.bukkit.plugin.Plugin;
@@ -65,6 +69,7 @@ public class MohistPlugin {
             }
         }
         EntityClear.start();
+        BossBarTask.registerTicker();
         ApiController.init();
     }
 
@@ -109,6 +114,12 @@ public class MohistPlugin {
         }
         if (event instanceof PlayerDeathEvent event1) {
             BackCommands.hooktDeath(event1);
+        }
+        if (event instanceof PlayerJoinEvent event1) {
+            BossBarTask.addToAll(((CraftPlayer) event1.getPlayer()).getHandle());
+        }
+        if (event instanceof PlayerQuitEvent event1) {
+            BossBarTask.removeFromAll(((CraftPlayer) event1.getPlayer()).getHandle());
         }
     }
 

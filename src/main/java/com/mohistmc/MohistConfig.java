@@ -3,6 +3,9 @@ package com.mohistmc;
 import com.google.common.base.Throwables;
 import com.mohistmc.api.ServerAPI;
 import com.mohistmc.api.color.ColorsAPI;
+import com.mohistmc.bossbar.BossBarCommand;
+import com.mohistmc.bossbar.RamBarTask;
+import com.mohistmc.bossbar.TPSBarTask;
 import com.mohistmc.commands.BackupWorldCommand;
 import com.mohistmc.commands.BansCommand;
 import com.mohistmc.commands.DumpCommand;
@@ -28,6 +31,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.logging.Level;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.BossEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -83,6 +87,8 @@ public class MohistConfig {
         commands.put("bans", new BansCommand("bans"));
         commands.put("shows", new ShowsCommand("shows"));
         commands.put("ping", new PingCommand("ping"));
+        commands.put("tpsbar", new BossBarCommand("tpsbar", "Toggles a boss bar showing TPS, MSPT and ping", TPSBarTask.instance(), () -> tpsbarCommandOutput));
+        commands.put("rambar", new BossBarCommand("rambar", "Toggles a boss bar showing memory usage", RamBarTask.instance(), () -> rambarCommandOutput));
 
         MohistPlugin.registerCommands(commands);
 
@@ -153,6 +159,17 @@ public class MohistConfig {
     private static String getString(String path, String def) {
         config.addDefault(path, def);
         return config.getString(path, config.getString(path));
+    }
+
+    // A mistyped value falls back to the default instead of failing startup.
+    private static <E extends Enum<E>> E getEnum(String path, E def) {
+        String value = getString(path, def.name());
+        try {
+            return Enum.valueOf(def.getDeclaringClass(), value.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            Bukkit.getLogger().warning("Invalid value '" + value + "' for " + path + " in mohist.yml, using " + def.name());
+            return def;
+        }
     }
 
     private static double getDouble(String path, double def) {
@@ -272,6 +289,55 @@ public class MohistConfig {
 
     public static boolean spark_enabled;
     public static boolean spark_enable_immediately;
+
+    public static String tpsbarCommandOutput;
+    public static String tpsbarTitle;
+    public static BossEvent.BossBarOverlay tpsbarOverlay;
+    public static TPSBarTask.FillMode tpsbarFillMode;
+    public static BossEvent.BossBarColor tpsbarColorGood;
+    public static BossEvent.BossBarColor tpsbarColorMedium;
+    public static BossEvent.BossBarColor tpsbarColorLow;
+    public static String tpsbarTextColorGood;
+    public static String tpsbarTextColorMedium;
+    public static String tpsbarTextColorLow;
+    public static int tpsbarTickInterval;
+
+    public static String rambarCommandOutput;
+    public static String rambarTitle;
+    public static BossEvent.BossBarOverlay rambarOverlay;
+    public static BossEvent.BossBarColor rambarColorGood;
+    public static BossEvent.BossBarColor rambarColorMedium;
+    public static BossEvent.BossBarColor rambarColorLow;
+    public static String rambarTextColorGood;
+    public static String rambarTextColorMedium;
+    public static String rambarTextColorLow;
+    public static int rambarTickInterval;
+
+    // Keys and defaults match Purpur's purpur.yml so its settings can be copied over.
+    private static void bossbars() {
+        tpsbarCommandOutput = getString("settings.messages.tpsbar-command-output", "<green>Tpsbar toggled <onoff> for <target>");
+        tpsbarTitle = getString("settings.command.tpsbar.title", "<gray>TPS<yellow>:</yellow> <tps> MSPT<yellow>:</yellow> <mspt> Ping<yellow>:</yellow> <ping>ms");
+        tpsbarOverlay = getEnum("settings.command.tpsbar.overlay", BossEvent.BossBarOverlay.NOTCHED_20);
+        tpsbarFillMode = getEnum("settings.command.tpsbar.fill-mode", TPSBarTask.FillMode.MSPT);
+        tpsbarColorGood = getEnum("settings.command.tpsbar.progress-color.good", BossEvent.BossBarColor.GREEN);
+        tpsbarColorMedium = getEnum("settings.command.tpsbar.progress-color.medium", BossEvent.BossBarColor.YELLOW);
+        tpsbarColorLow = getEnum("settings.command.tpsbar.progress-color.low", BossEvent.BossBarColor.RED);
+        tpsbarTextColorGood = getString("settings.command.tpsbar.text-color.good", "<gradient:#55ff55:#00aa00><text></gradient>");
+        tpsbarTextColorMedium = getString("settings.command.tpsbar.text-color.medium", "<gradient:#ffff55:#ffaa00><text></gradient>");
+        tpsbarTextColorLow = getString("settings.command.tpsbar.text-color.low", "<gradient:#ff5555:#aa0000><text></gradient>");
+        tpsbarTickInterval = Math.max(1, getInt("settings.command.tpsbar.tick-interval", 20));
+
+        rambarCommandOutput = getString("settings.messages.rambar-command-output", "<green>Rambar toggled <onoff> for <target>");
+        rambarTitle = getString("settings.command.rambar.title", "<gray>Ram<yellow>:</yellow> <used>/<xmx> (<percent>)");
+        rambarOverlay = getEnum("settings.command.rambar.overlay", BossEvent.BossBarOverlay.NOTCHED_20);
+        rambarColorGood = getEnum("settings.command.rambar.progress-color.good", BossEvent.BossBarColor.GREEN);
+        rambarColorMedium = getEnum("settings.command.rambar.progress-color.medium", BossEvent.BossBarColor.YELLOW);
+        rambarColorLow = getEnum("settings.command.rambar.progress-color.low", BossEvent.BossBarColor.RED);
+        rambarTextColorGood = getString("settings.command.rambar.text-color.good", "<gradient:#55ff55:#00aa00><text></gradient>");
+        rambarTextColorMedium = getString("settings.command.rambar.text-color.medium", "<gradient:#ffff55:#ffaa00><text></gradient>");
+        rambarTextColorLow = getString("settings.command.rambar.text-color.low", "<gradient:#ff5555:#aa0000><text></gradient>");
+        rambarTickInterval = Math.max(1, getInt("settings.command.rambar.tick-interval", 20));
+    }
 
     private static void spark() {
         spark_enabled = getBoolean("spark.enabled", true);
