@@ -1,0 +1,17 @@
+--- a/net/minecraft/server/commands/data/EntityDataAccessor.java
++++ b/net/minecraft/server/commands/data/EntityDataAccessor.java
+@@ -39,9 +_,13 @@
+    }
+ 
+    public void m_7603_(CompoundTag p_139519_) throws CommandSyntaxException {
+-      if (this.f_139507_ instanceof Player) {
++      // Mohist start - write player data through PlayerDataModifier instead of refusing
++      if (this.f_139507_ instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
++         com.mohistmc.util.PlayerDataModifier.apply(serverPlayer, p_139519_);
++      } else if (this.f_139507_ instanceof Player) {
+          throw f_139506_.create();
+       } else {
++      // Mohist end
+          UUID uuid = this.f_139507_.m_20148_();
+          this.f_139507_.m_20258_(p_139519_);
+          this.f_139507_.m_20084_(uuid);
