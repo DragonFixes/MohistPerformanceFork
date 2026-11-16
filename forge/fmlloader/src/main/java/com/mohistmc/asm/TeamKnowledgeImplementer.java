@@ -4,6 +4,7 @@ import cpw.mods.modlauncher.serviceapi.ILaunchPluginService;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
@@ -22,11 +23,13 @@ import java.util.List;
  * Routes TeamProjectE's shared team knowledge through {@code com.mohistmc.optimizations.TeamKnowledgeCache}, which
  * reuses one immutable copy of the knowledge set until it changes. See that class for why.
  * <p>
- * {@code KnowledgeData$Sharing} gains a snapshot field set in its constructor; {@code getKnowledge} returns the
- * snapshot; and every other instance method that reads or writes the {@code knowledge} field invalidates it on
- * entry and before each return. Invalidating in read-only methods such as {@code save} costs one rebuild and keeps
- * the patch correct for any mutation path, without listing methods by name. The class is left untouched if the
- * field or {@code getKnowledge} is missing or shaped differently.
+ * {@code KnowledgeData$Sharing} gains a snapshot field set in its constructor and {@code getKnowledge} returns the
+ * snapshot. {@code addKnowledge} and {@code removeKnowledge} invalidate it only when their boolean result says the
+ * set changed, since ProjectExpansion calls {@code addKnowledge} for every item a Transmutation Interface receives.
+ * Every other instance method that reads or writes the {@code knowledge} field invalidates it on entry and before
+ * each return; invalidating in read-only methods such as {@code save} costs one rebuild and keeps the patch correct
+ * for any other mutation path. The class is left untouched if the field or {@code getKnowledge} is missing or
+ * shaped differently.
  */
 public class TeamKnowledgeImplementer implements Implementer {
 
@@ -41,6 +44,9 @@ public class TeamKnowledgeImplementer implements Implementer {
     private static final String SNAPSHOT = "com/mohistmc/optimizations/TeamKnowledgeCache$Snapshot";
     private static final String SNAPSHOT_DESC = "L" + SNAPSHOT + ";";
     private static final String SNAPSHOT_FIELD = "tenet$knowledgeSnapshot";
+
+    /** Mutators whose boolean result says whether the set changed; they invalidate only when it did. */
+    private static final java.util.Set<String> REPORTS_CHANGE = java.util.Set.of("addKnowledge", "removeKnowledge");
 
     @Override
     public boolean processClass(ClassNode node, ILaunchPluginService.ITransformerLoader transformerLoader) {
@@ -72,6 +78,20 @@ public class TeamKnowledgeImplementer implements Implementer {
                     method.instructions.insertBefore(ret, init);
                 }
                 method.maxStack += 3;
+            } else if (method != get && (method.access & Opcodes.ACC_STATIC) == 0 && touchesKnowledge(method)
+                    && REPORTS_CHANGE.contains(method.name) && "Z".equals(Type.getReturnType(method.desc).getDescriptor())) {
+                // Stack before IRETURN: [changed]. DUP, then hand the copy to invalidateIf: no branch, so the
+                // method's stack map frames stay valid.
+                for (AbstractInsnNode ret : returns(method)) {
+                    InsnList hook = new InsnList();
+                    hook.add(new InsnNode(Opcodes.DUP));
+                    hook.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                    hook.add(new FieldInsnNode(Opcodes.GETFIELD, SHARING, SNAPSHOT_FIELD, SNAPSHOT_DESC));
+                    hook.add(new InsnNode(Opcodes.SWAP));
+                    hook.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, SNAPSHOT, "invalidateIf", "(Z)V", false));
+                    method.instructions.insertBefore(ret, hook);
+                }
+                method.maxStack += 2;
             } else if (method != get && (method.access & Opcodes.ACC_STATIC) == 0 && touchesKnowledge(method)) {
                 method.instructions.insert(invalidate());
                 for (AbstractInsnNode ret : returns(method)) {

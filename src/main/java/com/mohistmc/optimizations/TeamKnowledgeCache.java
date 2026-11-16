@@ -15,9 +15,11 @@ import java.util.Set;
  * reused until then.
  * <p>
  * The mod is wired to this class at load time by {@code com.mohistmc.asm.TeamKnowledgeImplementer}: the class gains
- * a {@link Snapshot} field created in its constructor, {@code getKnowledge} returns {@link Snapshot#get}, and every
- * other method that touches the knowledge set calls {@link Snapshot#invalidate} on entry and before returning, so a
- * mutation that throws part-way still drops the snapshot.
+ * a {@link Snapshot} field created in its constructor and {@code getKnowledge} returns {@link Snapshot#get}.
+ * {@code addKnowledge} and {@code removeKnowledge}, which report whether they changed the set, invalidate through
+ * {@link Snapshot#invalidateIf} with that result. Every other method that touches the knowledge set calls
+ * {@link Snapshot#invalidate} on entry and before returning, so a mutation that throws part-way still drops the
+ * snapshot.
  */
 public final class TeamKnowledgeCache {
 
@@ -55,6 +57,17 @@ public final class TeamKnowledgeCache {
         public synchronized void invalidate() {
             version++;
             set = null;
+        }
+
+        /**
+         * Invalidates only when {@code changed}: called with the result of {@code addKnowledge} or
+         * {@code removeKnowledge}, which report whether the set actually changed. ProjectExpansion's Transmutation
+         * Interface calls {@code addKnowledge} for every item inserted, almost always for an item already known.
+         */
+        public void invalidateIf(boolean changed) {
+            if (changed) {
+                invalidate();
+            }
         }
     }
 }
