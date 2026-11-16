@@ -9,7 +9,8 @@
     "ae2.CompositeStorageInventoryCacheMixin",
     "ae2.MEInventoryHandlerMixin",
     "ae2.ItemHandlerFacadeMixin",
-    "ae2.CraftingProviderListAccessor"
+    "ae2.CraftingProviderListAccessor",
+    "advancedae.AdvCraftingCPULogicMixin"
   ],
   "injectors": {
     "defaultRequire": 1
