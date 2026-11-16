@@ -4,6 +4,7 @@ import cpw.mods.modlauncher.serviceapi.ILaunchPluginService;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.FieldNode;
@@ -11,12 +12,15 @@ import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
 /**
  * Routes ProjectExpansion's Transmutation Interface item handler through
- * {@code com.mohistmc.optimizations.TransmutationInterfaceCache}, which caches slot reads for one tick.
- * See that class for why. The block entity only gains a field, two accessors and an interface. The item handler
+ * {@code com.mohistmc.optimizations.TransmutationInterfaceCache}, which caches slot reads and item EMC values.
+ * See that class for why. The block entity gains the slot cache field and accessors, and, when {@code getMaxCount}
+ * has the expected shape, an EMC value cache with its own accessors and the lookup in that method redirected
+ * through it. The item handler
  * is checked for the exact members it needs and left untouched if any is missing, so a ProjectExpansion version
  * with a different shape runs unmodified rather than breaking. The cache checks at runtime that the block entity
  * was patched, so the two classes can be patched independently.
@@ -35,6 +39,14 @@ public class TransmutationInterfaceImplementer implements Implementer {
     private static final String SLOTS = "L" + CACHE + "$Slots;";
     private static final String CACHE_FIELD = "tenet$slots";
     private static final String UNCACHED = "tenet$uncachedStackInSlot";
+
+    private static final String EMC_HOLDER = CACHE + "$EmcHolder";
+    private static final String EMC_VALUES = "L" + CACHE + "$EmcValues;";
+    private static final String EMC_FIELD = "tenet$emcValues";
+    private static final String MAX_COUNT = "getMaxCount";
+    private static final String EMC_PROXY = "moze_intel/projecte/api/proxy/IEMCProxy";
+    private static final String ITEM_INFO = "moze_intel/projecte/api/ItemInfo";
+    private static final String EMC_VALUE_DESC = "(L" + ITEM_INFO + ";)J";
 
     private static final String GET_DESC = "(I)" + STACK;
     private static final String EXTRACT_DESC = "(IIZ)" + STACK;
@@ -75,7 +87,86 @@ public class TransmutationInterfaceImplementer implements Implementer {
         setter.maxStack = 2;
         setter.maxLocals = 2;
         node.methods.add(setter);
+
+        patchEmcLookup(node);
         return true;
+    }
+
+    /**
+     * Routes the EMC lookup in {@code getMaxCount} through {@code TransmutationInterfaceCache#itemEmc} and adds the
+     * members of {@code EmcHolder}. Skipped, leaving only the slot cache, unless {@code getMaxCount(I)I} makes
+     * exactly one {@code IEMCProxy#getValue(ItemInfo)} call.
+     */
+    private static void patchEmcLookup(ClassNode node) {
+        MethodNode maxCount = findMethod(node, MAX_COUNT, "(I)I");
+        MethodInsnNode lookup = null;
+        int lookups = 0;
+        if (maxCount != null && (maxCount.access & Opcodes.ACC_STATIC) == 0) {
+            for (AbstractInsnNode insn : maxCount.instructions) {
+                if (insn instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKEINTERFACE
+                        && EMC_PROXY.equals(call.owner) && "getValue".equals(call.name)
+                        && EMC_VALUE_DESC.equals(call.desc)) {
+                    lookup = call;
+                    lookups++;
+                }
+            }
+        }
+        if (lookups != 1 || findMethod(node, "tenet$maxCount", "(I)I") != null) {
+            LOGGER.warn("ProjectExpansion Transmutation Interface has an unexpected getMaxCount; EMC value cache disabled");
+            return;
+        }
+
+        // Operand stack at the call is [proxy, info]; add the block entity and the knowledge index (local 1).
+        InsnList args = new InsnList();
+        args.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        args.add(new VarInsnNode(Opcodes.ILOAD, 1));
+        maxCount.instructions.insertBefore(lookup, args);
+        maxCount.instructions.set(lookup, new MethodInsnNode(Opcodes.INVOKESTATIC, CACHE, "itemEmc",
+                "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;I)J", false));
+        maxCount.maxStack += 2;
+
+        node.interfaces.add(EMC_HOLDER);
+        node.fields.add(new FieldNode(Opcodes.ACC_PRIVATE, EMC_FIELD, EMC_VALUES, null, null));
+
+        MethodNode getter = new MethodNode(Opcodes.ACC_PUBLIC, "tenet$getEmcValues", "()" + EMC_VALUES, null, null);
+        getter.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        getter.instructions.add(new FieldInsnNode(Opcodes.GETFIELD, OUTER, EMC_FIELD, EMC_VALUES));
+        getter.instructions.add(new InsnNode(Opcodes.ARETURN));
+        getter.maxStack = 1;
+        getter.maxLocals = 1;
+        node.methods.add(getter);
+
+        MethodNode setter = new MethodNode(Opcodes.ACC_PUBLIC, "tenet$setEmcValues", "(" + EMC_VALUES + ")V", null, null);
+        setter.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        setter.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        setter.instructions.add(new FieldInsnNode(Opcodes.PUTFIELD, OUTER, EMC_FIELD, EMC_VALUES));
+        setter.instructions.add(new InsnNode(Opcodes.RETURN));
+        setter.maxStack = 2;
+        setter.maxLocals = 2;
+        node.methods.add(setter);
+
+        MethodNode live = new MethodNode(Opcodes.ACC_PUBLIC, "tenet$emcValue",
+                "(Ljava/lang/Object;Ljava/lang/Object;)J", null, null);
+        live.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        live.instructions.add(new TypeInsnNode(Opcodes.CHECKCAST, EMC_PROXY));
+        live.instructions.add(new VarInsnNode(Opcodes.ALOAD, 2));
+        live.instructions.add(new TypeInsnNode(Opcodes.CHECKCAST, ITEM_INFO));
+        live.instructions.add(new MethodInsnNode(Opcodes.INVOKEINTERFACE, EMC_PROXY, "getValue", EMC_VALUE_DESC, true));
+        live.instructions.add(new InsnNode(Opcodes.LRETURN));
+        live.maxStack = 2;
+        live.maxLocals = 3;
+        node.methods.add(live);
+
+        // getMaxCount is private to the block entity; invokespecial is valid for a private method of the same class.
+        MethodNode count = new MethodNode(Opcodes.ACC_PUBLIC, "tenet$maxCount", "(I)I", null, null);
+        count.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        count.instructions.add(new VarInsnNode(Opcodes.ILOAD, 1));
+        count.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, OUTER, MAX_COUNT, "(I)I", false));
+        count.instructions.add(new InsnNode(Opcodes.IRETURN));
+        count.maxStack = 2;
+        count.maxLocals = 2;
+        node.methods.add(count);
+        LOGGER.info("Enabled the EMC value cache for ProjectExpansion's Transmutation Interface");
     }
 
     private static boolean patchItemHandler(ClassNode node) {
@@ -116,15 +207,17 @@ public class TransmutationInterfaceImplementer implements Implementer {
         cached.maxLocals = 2;
         node.methods.add(cached);
 
-        // In both descriptors the simulate flag is local 3.
+        // In both descriptors the slot is local 1 and the simulate flag is local 3.
         for (MethodNode transfer : new MethodNode[]{extract, insert}) {
             InsnList hook = new InsnList();
             hook.add(new VarInsnNode(Opcodes.ALOAD, 0));
             hook.add(new FieldInsnNode(Opcodes.GETFIELD, INNER, outer.name, outer.desc));
+            hook.add(new VarInsnNode(Opcodes.ILOAD, 1));
             hook.add(new VarInsnNode(Opcodes.ILOAD, 3));
-            hook.add(new MethodInsnNode(Opcodes.INVOKESTATIC, CACHE, "onTransfer", "(Ljava/lang/Object;Z)V", false));
+            hook.add(new InsnNode(transfer == extract ? Opcodes.ICONST_1 : Opcodes.ICONST_0));
+            hook.add(new MethodInsnNode(Opcodes.INVOKESTATIC, CACHE, "onTransfer", "(Ljava/lang/Object;IZZ)V", false));
             transfer.instructions.insert(hook);
-            transfer.maxStack = Math.max(transfer.maxStack, 2);
+            transfer.maxStack = Math.max(transfer.maxStack, 4);
         }
         LOGGER.info("Enabled the per-tick slot cache for ProjectExpansion's Transmutation Interface");
         return true;
