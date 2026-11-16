@@ -47,6 +47,8 @@ public class TransmutationInterfaceImplementer implements Implementer {
     private static final String EMC_PROXY = "moze_intel/projecte/api/proxy/IEMCProxy";
     private static final String ITEM_INFO = "moze_intel/projecte/api/ItemInfo";
     private static final String EMC_VALUE_DESC = "(L" + ITEM_INFO + ";)J";
+    private static final String BIG_INTEGER = "java/math/BigInteger";
+    private static final String BIG_INTEGER_DIVIDE_DESC = "(Ljava/math/BigInteger;)Ljava/math/BigInteger;";
 
     private static final String GET_DESC = "(I)" + STACK;
     private static final String EXTRACT_DESC = "(IIZ)" + STACK;
@@ -89,7 +91,52 @@ public class TransmutationInterfaceImplementer implements Implementer {
         node.methods.add(setter);
 
         patchEmcLookup(node);
+        patchCountQuotient(node);
         return true;
+    }
+
+    /**
+     * Routes the {@code BigInteger.divide} in {@code getMaxCount} through
+     * {@code TransmutationInterfaceCache#countQuotient}, which skips the division whenever the result is known to
+     * exceed any int. Skipped unless the method makes exactly one such call and its result goes straight into
+     * {@code BigInteger.min} and then {@code intValue}, the only use for which a saturated quotient is equivalent.
+     */
+    private static void patchCountQuotient(ClassNode node) {
+        MethodNode maxCount = findMethod(node, MAX_COUNT, "(I)I");
+        if (maxCount == null) {
+            return;
+        }
+        MethodInsnNode divide = null;
+        int divides = 0;
+        for (AbstractInsnNode insn : maxCount.instructions) {
+            if (insn instanceof MethodInsnNode call && BIG_INTEGER.equals(call.owner) && "divide".equals(call.name)) {
+                divide = call;
+                divides++;
+            }
+        }
+        if (divides != 1 || !BIG_INTEGER_DIVIDE_DESC.equals(divide.desc)) {
+            LOGGER.warn("ProjectExpansion Transmutation Interface has an unexpected getMaxCount; count division fast path disabled");
+            return;
+        }
+        // The next two BigInteger calls after the division must be min(...) and intValue().
+        String[] expected = {"min", "intValue"};
+        int found = 0;
+        for (AbstractInsnNode insn = divide.getNext(); insn != null && found < expected.length; insn = insn.getNext()) {
+            if (insn instanceof MethodInsnNode call && BIG_INTEGER.equals(call.owner)
+                    && call.getOpcode() == Opcodes.INVOKEVIRTUAL) {
+                if (!expected[found].equals(call.name)) {
+                    break;
+                }
+                found++;
+            }
+        }
+        if (found != expected.length) {
+            LOGGER.warn("ProjectExpansion Transmutation Interface has an unexpected getMaxCount; count division fast path disabled");
+            return;
+        }
+        maxCount.instructions.set(divide, new MethodInsnNode(Opcodes.INVOKESTATIC, CACHE, "countQuotient",
+                "(Ljava/math/BigInteger;Ljava/math/BigInteger;)Ljava/math/BigInteger;", false));
+        LOGGER.info("Enabled the count division fast path for ProjectExpansion's Transmutation Interface");
     }
 
     /**

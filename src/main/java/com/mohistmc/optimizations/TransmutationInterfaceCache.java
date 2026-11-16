@@ -5,6 +5,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.items.IItemHandler;
 
+import java.math.BigInteger;
 import java.util.Arrays;
 
 /**
@@ -205,6 +206,31 @@ public final class TransmutationInterfaceCache {
         values.values[index] = value;
         values.ticks[index] = now;
         return value;
+    }
+
+    /** Larger than any int, so {@code min(cap).intValue()} on it yields the cap. */
+    private static final BigInteger SATURATED_QUOTIENT = BigInteger.ONE.shiftLeft(32);
+
+    /**
+     * Replaces {@code emc.divide(itemEmc)} inside the mod's {@code getMaxCount}, whose result is only ever passed
+     * to {@code min(BigInteger.valueOf(cap)).intValue()} with an int {@code cap}. The quotient is exact whenever it
+     * could be at or below any int; above that it may be returned as {@link #SATURATED_QUOTIENT} instead. Late-game
+     * ProjectE balances are far beyond a long, where a full {@code BigInteger} division per slot read is a
+     * measurable share of the tick while the answer is always the cap.
+     */
+    public static BigInteger countQuotient(BigInteger emc, BigInteger itemEmc) {
+        if (emc.signum() > 0 && itemEmc.signum() > 0) {
+            int emcBits = emc.bitLength();
+            int itemBits = itemEmc.bitLength();
+            if (emcBits < 64 && itemBits < 64) {
+                return BigInteger.valueOf(emc.longValue() / itemEmc.longValue());
+            }
+            // emc >= 2^(emcBits-1) and itemEmc < 2^itemBits, so the quotient exceeds 2^(emcBits-itemBits-1) >= 2^32.
+            if (emcBits - itemBits > 32) {
+                return SATURATED_QUOTIENT;
+            }
+        }
+        return emc.divide(itemEmc);
     }
 
     /**
