@@ -16,9 +16,10 @@ import org.objectweb.asm.tree.VarInsnNode;
 /**
  * Routes ProjectExpansion's Transmutation Interface item handler through
  * {@code com.mohistmc.optimizations.TransmutationInterfaceCache}, which caches slot reads for one tick.
- * See that class for why. Each class is checked for the exact members it needs and left untouched if any is
- * missing, so a ProjectExpansion version with a different shape runs unmodified rather than breaking. The cache
- * also checks at runtime that the block entity was patched, so the two classes can be patched independently.
+ * See that class for why. The block entity only gains a field, two accessors and an interface. The item handler
+ * is checked for the exact members it needs and left untouched if any is missing, so a ProjectExpansion version
+ * with a different shape runs unmodified rather than breaking. The cache checks at runtime that the block entity
+ * was patched, so the two classes can be patched independently.
  */
 public class TransmutationInterfaceImplementer implements Implementer {
 
@@ -31,12 +32,10 @@ public class TransmutationInterfaceImplementer implements Implementer {
     private static final String SOURCE = CACHE + "$Source";
 
     private static final String STACK = "Lnet/minecraft/world/item/ItemStack;";
-    private static final String STACK_ARRAY = "[" + STACK;
-    private static final String CACHE_FIELD = "tenet$slotCache";
+    private static final String SLOTS = "L" + CACHE + "$Slots;";
+    private static final String CACHE_FIELD = "tenet$slots";
     private static final String UNCACHED = "tenet$uncachedStackInSlot";
 
-    private static final String TICK_DESC = "(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;"
-            + "Lnet/minecraft/world/level/block/state/BlockState;L" + OUTER + ";)V";
     private static final String GET_DESC = "(I)" + STACK;
     private static final String EXTRACT_DESC = "(IIZ)" + STACK;
     private static final String INSERT_DESC = "(I" + STACK + "Z)" + STACK;
@@ -53,45 +52,36 @@ public class TransmutationInterfaceImplementer implements Implementer {
     }
 
     private static boolean patchBlockEntity(ClassNode node) {
-        MethodNode tick = findMethod(node, "tickServer", TICK_DESC);
-        if (tick == null || (tick.access & Opcodes.ACC_STATIC) != 0 || node.interfaces.contains(HOLDER)) {
-            LOGGER.warn("ProjectExpansion Transmutation Interface has an unexpected shape; slot cache disabled");
+        if (node.interfaces.contains(HOLDER)) {
             return false;
         }
 
         node.interfaces.add(HOLDER);
-        node.fields.add(new FieldNode(Opcodes.ACC_PRIVATE, CACHE_FIELD, STACK_ARRAY, null, null));
+        node.fields.add(new FieldNode(Opcodes.ACC_PRIVATE, CACHE_FIELD, SLOTS, null, null));
 
-        MethodNode getter = new MethodNode(Opcodes.ACC_PUBLIC, "tenet$getSlotCache", "()" + STACK_ARRAY, null, null);
+        MethodNode getter = new MethodNode(Opcodes.ACC_PUBLIC, "tenet$getSlots", "()" + SLOTS, null, null);
         getter.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
-        getter.instructions.add(new FieldInsnNode(Opcodes.GETFIELD, OUTER, CACHE_FIELD, STACK_ARRAY));
+        getter.instructions.add(new FieldInsnNode(Opcodes.GETFIELD, OUTER, CACHE_FIELD, SLOTS));
         getter.instructions.add(new InsnNode(Opcodes.ARETURN));
         getter.maxStack = 1;
         getter.maxLocals = 1;
         node.methods.add(getter);
 
-        MethodNode setter = new MethodNode(Opcodes.ACC_PUBLIC, "tenet$setSlotCache", "(" + STACK_ARRAY + ")V", null, null);
+        MethodNode setter = new MethodNode(Opcodes.ACC_PUBLIC, "tenet$setSlots", "(" + SLOTS + ")V", null, null);
         setter.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
         setter.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
-        setter.instructions.add(new FieldInsnNode(Opcodes.PUTFIELD, OUTER, CACHE_FIELD, STACK_ARRAY));
+        setter.instructions.add(new FieldInsnNode(Opcodes.PUTFIELD, OUTER, CACHE_FIELD, SLOTS));
         setter.instructions.add(new InsnNode(Opcodes.RETURN));
         setter.maxStack = 2;
         setter.maxLocals = 2;
         node.methods.add(setter);
-
-        // The mod already drops its per-tick knowledge list at the start of tickServer; the slot cache shares that lifetime.
-        InsnList clear = new InsnList();
-        clear.add(new VarInsnNode(Opcodes.ALOAD, 0));
-        clear.add(new InsnNode(Opcodes.ACONST_NULL));
-        clear.add(new FieldInsnNode(Opcodes.PUTFIELD, OUTER, CACHE_FIELD, STACK_ARRAY));
-        tick.instructions.insert(clear);
-        tick.maxStack = Math.max(tick.maxStack, 2);
-
-        LOGGER.info("Enabled the per-tick slot cache for ProjectExpansion's Transmutation Interface");
         return true;
     }
 
     private static boolean patchItemHandler(ClassNode node) {
+        if (node.interfaces.contains(SOURCE)) {
+            return false;
+        }
         MethodNode get = findMethod(node, "getStackInSlot", GET_DESC);
         MethodNode extract = findMethod(node, "extractItem", EXTRACT_DESC);
         MethodNode insert = findMethod(node, "insertItem", INSERT_DESC);
@@ -105,8 +95,8 @@ public class TransmutationInterfaceImplementer implements Implementer {
             }
         }
         if (get == null || extract == null || insert == null || outer == null
-                || (get.access & Opcodes.ACC_STATIC) != 0 || node.interfaces.contains(SOURCE)
-                || findMethod(node, UNCACHED, GET_DESC) != null) {
+                || (get.access & Opcodes.ACC_STATIC) != 0 || findMethod(node, UNCACHED, GET_DESC) != null) {
+            LOGGER.warn("ProjectExpansion Transmutation Interface has an unexpected shape; slot cache disabled");
             return false;
         }
 
@@ -136,6 +126,7 @@ public class TransmutationInterfaceImplementer implements Implementer {
             transfer.instructions.insert(hook);
             transfer.maxStack = Math.max(transfer.maxStack, 2);
         }
+        LOGGER.info("Enabled the per-tick slot cache for ProjectExpansion's Transmutation Interface");
         return true;
     }
 

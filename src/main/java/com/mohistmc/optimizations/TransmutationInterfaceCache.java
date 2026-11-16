@@ -1,6 +1,8 @@
 package com.mohistmc.optimizations;
 
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.items.IItemHandler;
 
 /**
@@ -14,21 +16,33 @@ import net.minecraftforge.items.IItemHandler;
  * dominates the server tick. This class serves repeat reads within one tick from a cache.
  * <p>
  * The mod is wired to this class at load time by {@code com.mohistmc.asm.TransmutationInterfaceImplementer}:
- * the block entity implements {@link Holder} and clears the cache at the start of its own tick, and the item
- * handler implements {@link Source}, routes {@code getStackInSlot} through {@link #getStackInSlot}, and calls
- * {@link #onTransfer} before every insert or extract so a change to the owner's EMC is visible immediately.
- * Extraction itself is untouched and always checks the live EMC balance.
+ * the block entity implements {@link Holder}, and the item handler implements {@link Source}, routes
+ * {@code getStackInSlot} through {@link #getStackInSlot}, and calls {@link #onTransfer} before every insert or
+ * extract. The cache is keyed on the level's game time, which is constant for a whole level tick (including the
+ * end-of-tick pass where AE2 runs), so it never outlives the tick it was filled in, whether or not the block
+ * entity itself ticks. Extraction is untouched and always checks the live EMC balance.
  */
 public final class TransmutationInterfaceCache {
 
     private TransmutationInterfaceCache() {
     }
 
-    /** Implemented by the block entity; stores this tick's cached stacks, or null when nothing is cached. */
-    public interface Holder {
-        ItemStack[] tenet$getSlotCache();
+    /** Stacks cached for one game tick. */
+    public static final class Slots {
+        final long gameTime;
+        final ItemStack[] stacks;
 
-        void tenet$setSlotCache(ItemStack[] cache);
+        Slots(long gameTime, int size) {
+            this.gameTime = gameTime;
+            this.stacks = new ItemStack[size];
+        }
+    }
+
+    /** Implemented by the block entity; holds the cache, or null when nothing is cached. */
+    public interface Holder {
+        Slots tenet$getSlots();
+
+        void tenet$setSlots(Slots slots);
     }
 
     /** Implemented by the item handler; the mod's own, uncached {@code getStackInSlot}. */
@@ -42,22 +56,24 @@ public final class TransmutationInterfaceCache {
      */
     public static ItemStack getStackInSlot(Object blockEntity, IItemHandler handler, int slot) {
         Source source = (Source) handler;
-        if (!(blockEntity instanceof Holder holder) || slot < 0) {
+        if (slot < 0 || !(blockEntity instanceof Holder holder) || !(blockEntity instanceof BlockEntity be)) {
             return source.tenet$uncachedStackInSlot(slot);
         }
-        int slots = handler.getSlots();
-        if (slot >= slots) {
+        Level level = be.getLevel();
+        int size = handler.getSlots();
+        if (level == null || slot >= size) {
             return source.tenet$uncachedStackInSlot(slot);
         }
-        ItemStack[] cache = holder.tenet$getSlotCache();
-        if (cache == null || cache.length != slots) {
-            cache = new ItemStack[slots];
-            holder.tenet$setSlotCache(cache);
+        long gameTime = level.getGameTime();
+        Slots slots = holder.tenet$getSlots();
+        if (slots == null || slots.gameTime != gameTime || slots.stacks.length != size) {
+            slots = new Slots(gameTime, size);
+            holder.tenet$setSlots(slots);
         }
-        ItemStack stack = cache[slot];
+        ItemStack stack = slots.stacks[slot];
         if (stack == null) {
             stack = source.tenet$uncachedStackInSlot(slot);
-            cache[slot] = stack;
+            slots.stacks[slot] = stack;
         }
         return stack;
     }
@@ -65,7 +81,7 @@ public final class TransmutationInterfaceCache {
     /** Called at the start of every insert or extract; a real one may change the owner's EMC and so every slot. */
     public static void onTransfer(Object blockEntity, boolean simulate) {
         if (!simulate && blockEntity instanceof Holder holder) {
-            holder.tenet$setSlotCache(null);
+            holder.tenet$setSlots(null);
         }
     }
 }
