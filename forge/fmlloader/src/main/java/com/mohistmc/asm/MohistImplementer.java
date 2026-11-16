@@ -38,6 +38,7 @@ public class MohistImplementer implements ILaunchPluginService {
         this.implementers.put("enum", new EnumDefinalizer());
         this.implementers.put("transmutation_interface", new TransmutationInterfaceImplementer());
         this.implementers.put("team_knowledge", new TeamKnowledgeImplementer());
+        TenetMixins.register();
     }
 
     @Override
