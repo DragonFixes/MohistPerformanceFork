@@ -304,7 +304,6 @@ public class MohistConfig {
 
     public static String rambarCommandOutput;
     public static String rambarTitle;
-    public static BossEvent.BossBarOverlay rambarOverlay;
     public static BossEvent.BossBarColor rambarColorGood;
     public static BossEvent.BossBarColor rambarColorMedium;
     public static BossEvent.BossBarColor rambarColorLow;
@@ -329,7 +328,6 @@ public class MohistConfig {
 
         rambarCommandOutput = getString("settings.messages.rambar-command-output", "<green>Rambar toggled <onoff> for <target>");
         rambarTitle = getString("settings.command.rambar.title", "<gray>Ram<yellow>:</yellow> <used>/<xmx> (<percent>)");
-        rambarOverlay = getEnum("settings.command.rambar.overlay", BossEvent.BossBarOverlay.NOTCHED_20);
         rambarColorGood = getEnum("settings.command.rambar.progress-color.good", BossEvent.BossBarColor.GREEN);
         rambarColorMedium = getEnum("settings.command.rambar.progress-color.medium", BossEvent.BossBarColor.YELLOW);
         rambarColorLow = getEnum("settings.command.rambar.progress-color.low", BossEvent.BossBarColor.RED);

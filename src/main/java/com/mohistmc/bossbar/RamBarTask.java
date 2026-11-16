@@ -33,9 +33,10 @@ public class RamBarTask extends BossBarTask {
         return instance;
     }
 
+    // Shares the TPS bar's overlay so the two bars always render with the same notches.
     @Override
     protected ServerBossEvent createBossBar() {
-        return new ServerBossEvent(net.minecraft.network.chat.Component.empty(), getBossBarColor(), MohistConfig.rambarOverlay);
+        return new ServerBossEvent(net.minecraft.network.chat.Component.empty(), getBossBarColor(), MohistConfig.tpsbarOverlay);
     }
 
     @Override
