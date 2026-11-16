@@ -98,10 +98,21 @@ public class MohistModsInventory implements Container {
         return this.container.stillValid(p_18946_);
     }
 
+    /**
+     * Reads the menu's slots directly. This must not call {@code broadcastChanges()}: plugins read
+     * contents from inside {@code InventoryOpenEvent}, which fires before the client has been told
+     * the menu exists. A broadcast at that point sends the menu's first sync packets to a client
+     * that drops them as belonging to an unknown container, and menus that sync once on open
+     * (AE2 terminals with AppliedE, for example) then never show their contents.
+     */
     @Override
     public List<ItemStack> getContents() {
-        container.broadcastChanges();
-        return container.lastSlots.subList(0, getContainerSize());
+        int size = getContainerSize();
+        List<ItemStack> contents = new ArrayList<>(size);
+        for (int i = 0; i < size; i++) {
+            contents.add(container.getSlot(i).getItem());
+        }
+        return contents;
     }
 
     @Override
