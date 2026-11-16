@@ -36,6 +36,7 @@ public class MohistImplementer implements ILaunchPluginService {
         this.transformerLoader = transformerLoader;
         this.implementers.put("switch", SwitchTableFixer.INSTANCE);
         this.implementers.put("enum", new EnumDefinalizer());
+        this.implementers.put("transmutation_interface", new TransmutationInterfaceImplementer());
     }
 
     @Override
