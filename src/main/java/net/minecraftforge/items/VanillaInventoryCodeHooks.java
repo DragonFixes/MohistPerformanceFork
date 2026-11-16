@@ -34,6 +34,15 @@ import org.jetbrains.annotations.Nullable;
 public class VanillaInventoryCodeHooks
 {
     /**
+     * Building an {@link InventoryMoveItemEvent} needs a Bukkit view of both inventories, which for a block
+     * entity means a full {@code CraftBlockState} snapshot (an NBT save and reload) on every transfer attempt.
+     * The hooks below only pay that cost when a plugin actually listens for the event.
+     */
+    private static boolean hasMoveItemListeners() {
+        return InventoryMoveItemEvent.getHandlerList().getRegisteredListeners().length > 0;
+    }
+
+    /**
      * Copied from TileEntityHopper#captureDroppedItems and added capability support
      * @return Null if we did nothing {no IItemHandler}, True if we moved an item, False if we moved no items
      */
@@ -50,10 +59,9 @@ public class VanillaInventoryCodeHooks
 
                         if (!extractItem.isEmpty())
                         {
-                            CraftItemStack oitemstack = CraftItemStack.asCraftMirror(extractItem);
-
-                            InventoryHolder owner = InventoryOwner.get(dest);
-                            if (container != null) {
+                            if (container != null && hasMoveItemListeners()) {
+                                CraftItemStack oitemstack = CraftItemStack.asCraftMirror(extractItem);
+                                InventoryHolder owner = InventoryOwner.get(dest);
                                 Inventory sourceInventory = InventoryOwner.getInventory(container);
                                 Inventory destinationInventory = owner != null ? owner.getInventory() : InventoryOwner.inventoryFromForge(handler);
                                 if (destinationInventory != null && sourceInventory != null) {
@@ -107,17 +115,23 @@ public class VanillaInventoryCodeHooks
                     IItemHandler itemHandler = destinationResult.getKey();
                     Object destination = destinationResult.getValue();
                     // CraftBukkit start - Fire event when pushing items into other inventories
-                    CraftItemStack oitemstack = CraftItemStack.asCraftMirror(stack.copy().split(1));
-                    InventoryHolder owner = InventoryOwner.get((BlockEntity) destination);
-                    Inventory destinationInventory = owner != null ? owner.getInventory() : InventoryOwner.inventoryFromForge(itemHandler);
-                    InventoryMoveItemEvent event = new InventoryMoveItemEvent(dropper.getOwner().getInventory(), oitemstack.clone(), destinationInventory, true);
-                    Bukkit.getPluginManager().callEvent(event);
-                    if (event.isCancelled()) {
-                        return true;
+                    ItemStack toInsert = stack.copy().split(1);
+                    boolean itemUnchanged = true;
+                    if (hasMoveItemListeners()) {
+                        CraftItemStack oitemstack = CraftItemStack.asCraftMirror(toInsert);
+                        InventoryHolder owner = InventoryOwner.get((BlockEntity) destination);
+                        Inventory destinationInventory = owner != null ? owner.getInventory() : InventoryOwner.inventoryFromForge(itemHandler);
+                        InventoryMoveItemEvent event = new InventoryMoveItemEvent(dropper.getOwner().getInventory(), oitemstack.clone(), destinationInventory, true);
+                        Bukkit.getPluginManager().callEvent(event);
+                        if (event.isCancelled()) {
+                            return true;
+                        }
+                        toInsert = CraftItemStack.asNMSCopy(event.getItem());
+                        itemUnchanged = event.getItem().equals(oitemstack);
                     }
-                    ItemStack remainder = putStackInInventoryAllSlots(dropper, destination, itemHandler, CraftItemStack.asNMSCopy(event.getItem()));
+                    ItemStack remainder = putStackInInventoryAllSlots(dropper, destination, itemHandler, toInsert);
 
-                    if (event.getItem().equals(oitemstack) && remainder.isEmpty())
+                    if (itemUnchanged && remainder.isEmpty())
                     {
                         remainder = stack.copy();
                         remainder.shrink(1);
@@ -156,7 +170,7 @@ public class VanillaInventoryCodeHooks
                                 ItemStack originalSlotContents = hopper.getItem(i).copy();
                                 ItemStack insertStack = hopper.removeItem(i, hopper.getLevel().spigotConfig.hopperAmount);
                                 ItemStack stack = insertStack;
-                                if (!insertStack.isEmpty()) {
+                                if (!insertStack.isEmpty() && hasMoveItemListeners()) {
                                     CraftItemStack oitemstack = CraftItemStack.asCraftMirror(insertStack);
                                     InventoryHolder owner = InventoryOwner.get((BlockEntity) destination);
                                     Inventory sourceInventory = InventoryOwner.getInventory(hopper);
