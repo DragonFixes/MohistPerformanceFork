@@ -533,7 +533,6 @@
        ServerPlayer serverplayer = new ServerPlayer(this.f_11195_, serverlevel1, p_11237_.m_36316_());
 +      p_11237_.getBukkitEntity().setHandle(serverplayer);
 +      serverplayer.setBukkitEntity(p_11237_.getBukkitEntity());
-+      serverplayer.m_21051_(net.minecraft.world.entity.ai.attributes.Attributes.f_22276_).m_22100_(p_11237_.maxHealthCache);
 +      p_11237_.f_8906_.f_9743_ = serverplayer;
        serverplayer.f_8906_ = p_11237_.f_8906_;
 +
