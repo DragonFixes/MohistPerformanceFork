@@ -365,7 +365,7 @@ def sharedFmlonlyForge = { Project prj ->
         }
     }
 
-    def MODULE_PATH = getArtifacts(prj, prj.configurations.moduleonly, false).values().collect{"libraries/${it.downloads.artifact.path}"}
+    def MODULE_PATH = getArtifactPaths(prj.configurations.moduleonly).collect{"libraries/${it}"}
     def tokens = [
             TASK:          'forgeserver',
             MAVEN_PATH:    prj.ext.MAVEN_PATH.toString(),
@@ -373,13 +373,13 @@ def sharedFmlonlyForge = { Project prj ->
             MC_VERSION:    MC_VERSION,
             MCP_VERSION:   MCP_VERSION,
             FORGE_GROUP:   prj.group,
-            IGNORE_LIST: getArtifacts(prj, prj.configurations.moduleonly, false).values().collect{it.downloads.artifact.path.rsplit('/', 1)[1]}.join(','),
+            IGNORE_LIST: getArtifactPaths(prj.configurations.moduleonly).collect{it.rsplit('/', 1)[1]}.join(','),
             MODULES: 'ALL-MODULE-PATH'
     ]
 
     prj.task('makeClasspathFiles') {
         doLast {
-            def CLASS_PATH = getArtifacts(prj, prj.configurations.installer, false).values().collect{"libraries/${it.downloads.artifact.path}"} +
+            def CLASS_PATH = getArtifactPaths(prj.configurations.installer).collect{"libraries/${it}"} +
             [
                 'libraries/' + getMavenPath(rootProject.tasks.findByPath(':fmlloader:jar')),
                 "libraries/net/minecraft/server/${MC_VERSION}-${MCP_VERSION}/server-${MC_VERSION}-${MCP_VERSION}-extra.jar"
@@ -462,6 +462,8 @@ project(':mohist') {
                 'https://maven.mohistmc.com/libraries/1.20.1/mohist/libraries.zip'
         ])
         dest layout.buildDirectory.dir("libraries")
+        // Conditional request: the 50 MB zip is fetched again only when the server's copy changes.
+        onlyIfModified true
     }
 
     // spark-paper ships inside the server jar so offline servers get the profiler
@@ -748,9 +750,8 @@ project(':mohist') {
     task packageLibraries(type: Zip, dependsOn: [downloadMultipleFiles]) {
         archiveFileName = 'libraries.zip'
         destinationDirectory = file("build/distributions")
-        outputs.upToDateWhen {
-            false // TODO: Not 100% sure how to make this task re-run when libraries are changed...
-        }
+        // Every resolved jar below is a from() input, so adding, removing or bumping a library
+        // changes the task's inputs and re-runs it; otherwise the zip is up to date.
 
         configurations.mohist.resolvedConfiguration.resolvedArtifacts.collect {
             def moduleVersion = it.moduleVersion
@@ -774,7 +775,7 @@ project(':mohist') {
         archiveVersion = '1.20.1-' + MOHIST_VERSION
         destinationDirectory = file('build/libs')
 
-        def CLASS_PATH = getArtifacts(project, project.configurations.installer, false).values().collect { "libraries/${it.downloads.artifact.path}" } +
+        def CLASS_PATH = getArtifactPaths(project.configurations.installer).collect { "libraries/${it}" } +
                 [
                         'libraries/' + getMavenPath(rootProject.tasks.findByPath(':fmlloader:jar')),
                         "libraries/net/minecraft/server/${MC_VERSION}-${MCP_VERSION}/server-${MC_VERSION}-${MCP_VERSION}-extra.jar",
@@ -784,7 +785,7 @@ project(':mohist') {
                         "libraries/io/netty/netty-transport-native-epoll/4.1.82.Final/netty-transport-native-epoll-4.1.82.Final-linux-x86_64.jar",
                         "libraries/io/netty/netty-transport-native-epoll/4.1.82.Final/netty-transport-native-epoll-4.1.82.Final-linux-aarch_64.jar"
                 ]
-        def MODULE_PATH = getArtifacts(project, project.configurations.moduleonly, false).values().collect { "libraries/${it.downloads.artifact.path}" }
+        def MODULE_PATH = getArtifactPaths(project.configurations.moduleonly).collect { "libraries/${it}" }
         def tokens = [
                 TASK         : 'forgeserver',
                 MAVEN_PATH   : project.ext.MAVEN_PATH.toString(),
@@ -792,7 +793,7 @@ project(':mohist') {
                 MC_VERSION   : MC_VERSION,
                 MCP_VERSION  : MCP_VERSION,
                 FORGE_GROUP  : project.group,
-                IGNORE_LIST  : getArtifacts(project, project.configurations.moduleonly, false).values().collect { it.downloads.artifact.path.rsplit('/', 1)[1] }.join(',').replace("2.1.2", "mohist-2.1.11"),
+                IGNORE_LIST  : getArtifactPaths(project.configurations.moduleonly).collect { it.rsplit('/', 1)[1] }.join(',').replace("2.1.2", "mohist-2.1.11"),
                 MODULES      : 'ALL-MODULE-PATH'
         ]
 

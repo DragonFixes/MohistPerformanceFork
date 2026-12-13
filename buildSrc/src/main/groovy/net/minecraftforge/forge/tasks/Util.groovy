@@ -57,6 +57,23 @@ public class Util {
 		return ret
 	}
 
+	/**
+	 * Maven-layout paths ({@code group/name/version/name-version[-classifier].ext}) of every
+	 * artifact in {@code config}. Unlike {@link #getArtifacts}, this touches neither the network
+	 * nor the jars themselves, so it is cheap enough to call while the build is being configured.
+	 * Entries are keyed by group:name exactly as getArtifacts keys them, so both list the same jars
+	 * in the same order.
+	 */
+	public static List<String> getArtifactPaths(config) {
+		def ret = [:]
+		config.resolvedConfiguration.resolvedArtifacts.each {
+			def id = it.moduleVersion.id
+			def filename = "${id.name}-${id.version}" + (it.classifier != null ? "-${it.classifier}" : '') + ".${it.extension}"
+			ret[id.group + ':' + id.name] = "${id.group.replace('.', '/')}/${id.name}/${id.version}/${filename}".toString()
+		}
+		return ret.values() as List
+	}
+
 	public static def getArtifacts(project, config, classifiers) {
 		def ret = [:]
 		config.resolvedConfiguration.resolvedArtifacts.each {
@@ -135,6 +152,8 @@ public class Util {
 		try {
 			def code = new URL(url).openConnection().with {
 				requestMethod = 'HEAD'
+				connectTimeout = 10_000
+				readTimeout = 10_000
 				connect()
 				responseCode
 			}
