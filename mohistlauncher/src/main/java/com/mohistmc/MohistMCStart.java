@@ -31,6 +31,7 @@ import com.mohistmc.tools.MojangEulaUtil;
 import com.mohistmc.tools.ZipUtil;
 import com.mohistmc.util.DataParser;
 import com.mohistmc.util.MohistModuleManager;
+import com.mohistmc.util.ServerClassPath;
 import cpw.mods.bootstraplauncher.BootstrapLauncher;
 import java.lang.management.ManagementFactory;
 import java.text.SimpleDateFormat;
@@ -107,6 +108,7 @@ public class MohistMCStart {
             MojangEulaUtil.writeInfos(i18n.as("eula.text", "https://account.mojang.com/documents/minecraft_eula") + "\n" + new SimpleDateFormat("yyyy-MM-dd").format(new Date()) + "\neula=true");
         }
         String[] args_ = Stream.concat(forgeArgs.stream(), mainArgs.stream()).toArray(String[]::new);
+        ServerClassPath.addFromWorkingDirectory();
         BootstrapLauncher.main(args_);
     }
 }
