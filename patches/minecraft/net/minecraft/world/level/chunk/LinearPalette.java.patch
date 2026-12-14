@@ -1,0 +1,42 @@
+--- a/net/minecraft/world/level/chunk/LinearPalette.java
++++ b/net/minecraft/world/level/chunk/LinearPalette.java
+@@ -12,6 +_,7 @@
+    private final PaletteResize<T> f_63027_;
+    private final int f_63029_;
+    private int f_63030_;
++   private int lastHit; // Tenet - idFor tests the last returned index first; it always holds the first index of its value
+ 
+    private LinearPalette(IdMap<T> p_188015_, int p_188016_, PaletteResize<T> p_188017_, List<T> p_188018_) {
+       this.f_63025_ = p_188015_;
+@@ -40,8 +_,15 @@
+    }
+ 
+    public int m_6796_(T p_63040_) {
++      // Tenet start - last-hit hint
++      int hint = this.lastHit;
++      if (hint < this.f_63030_ && this.f_63026_[hint] == p_63040_) {
++         return hint;
++      }
++      // Tenet end
+       for(int i = 0; i < this.f_63030_; ++i) {
+          if (this.f_63026_[i] == p_63040_) {
++            this.lastHit = i; // Tenet
+             return i;
+          }
+       }
+@@ -50,6 +_,7 @@
+       if (j < this.f_63026_.length) {
+          this.f_63026_[j] = p_63040_;
+          ++this.f_63030_;
++         this.lastHit = j; // Tenet
+          return j;
+       } else {
+          return this.f_63027_.m_7248_(this.f_63029_ + 1, p_63040_);
+@@ -76,6 +_,7 @@
+ 
+    public void m_5680_(FriendlyByteBuf p_63046_) {
+       this.f_63030_ = p_63046_.m_130242_();
++      this.lastHit = 0; // Tenet - the entries are replaced
+ 
+       for(int i = 0; i < this.f_63030_; ++i) {
+          this.f_63026_[i] = this.f_63025_.m_200957_(p_63046_.m_130242_());
