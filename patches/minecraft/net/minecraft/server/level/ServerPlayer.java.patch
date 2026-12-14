@@ -428,7 +428,7 @@
           CrashReport crashreport = CrashReport.m_127521_(throwable, "Ticking player");
           CrashReportCategory crashreportcategory = crashreport.m_127514_("Player being ticked");
           this.m_7976_(crashreportcategory);
-@@ -563,16 +_,67 @@
+@@ -563,16 +_,59 @@
     }
  
     private void m_9104_(ObjectiveCriteria p_9105_, int p_9106_) {
@@ -438,14 +438,6 @@
        });
     }
  
-+   private static boolean sameStacks(List<org.bukkit.inventory.ItemStack> a, List<org.bukkit.inventory.ItemStack> b) {
-+      if (a.size() != b.size()) return false;
-+      for (int i = 0; i < a.size(); i++) {
-+         if (a.get(i) != b.get(i)) return false;
-+      }
-+      return true;
-+   }
-+
     public void m_6667_(DamageSource p_9035_) {
        this.m_146850_(GameEvent.f_223707_);
 +      if (net.minecraftforge.common.ForgeHooks.onLivingDeath(this, p_9035_)) return;
@@ -480,7 +472,7 @@
 +      String deathmessage = defaultMessage.getString();
 +
 +      keepLevel = keepInventory; // SPIGOT-2222: pre-set keepLevel
-+      List<org.bukkit.inventory.ItemStack> originalLoot = new ArrayList<>(loot);
++      List<org.bukkit.inventory.ItemStack> inventoryLoot = new ArrayList<>(loot);
 +      org.bukkit.event.entity.PlayerDeathEvent event = CraftEventFactory.callPlayerDeathEvent(this, loot, deathmessage, keepLevel);
 +
 +      // SPIGOT-943 - only call if they have an inventory open
@@ -507,7 +499,7 @@
           }
        } else {
           this.f_8906_.m_9829_(new ClientboundPlayerCombatKillPacket(this.m_19879_(), CommonComponents.f_237098_));
-@@ -601,11 +_,29 @@
+@@ -601,11 +_,39 @@
           this.m_9215_();
        }
  
@@ -515,19 +507,29 @@
 -         this.m_6668_(p_9035_);
 +      // we clean the player's inventory after the EntityDeathEvent is called so plugins can get the exact state of the inventory.
 +      if (!event.getKeepInventory()) {
++         // The inventory drops through dropAllDeathLoot, so Forge's LivingDropsEvent still sees it.
++         // Inventory items a plugin removed from the event's drops (a grave plugin takes them all)
++         // leave the inventory first, and items a plugin added are dropped on their own.
 +         List<org.bukkit.inventory.ItemStack> eventDrops = event.getDrops();
-+         if (sameStacks(originalLoot, eventDrops)) {
-+            m_6668_(p_9035_);
-+         } else {
-+            // A plugin changed the drops (a grave plugin takes them all): the inventory must not
-+            // drop on top of them, so it is emptied and only the event's list is dropped. Loot
-+            // tables and mod drops still go through dropAllDeathLoot and LivingDropsEvent.
-+            this.m_150109_().m_6211_();
-+            m_6668_(p_9035_);
-+            for (org.bukkit.inventory.ItemStack stack : eventDrops) {
-+               if (stack == null || stack.getType() == org.bukkit.Material.AIR || stack.getAmount() <= 0) continue;
-+               this.m_7197_(CraftItemStack.asNMSCopy(stack), true, false);
++         java.util.Set<org.bukkit.inventory.ItemStack> kept = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
++         kept.addAll(eventDrops);
++         java.util.Set<org.bukkit.inventory.ItemStack> original = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
++         original.addAll(inventoryLoot);
++         for (org.bukkit.inventory.ItemStack mirror : inventoryLoot) {
++            if (kept.contains(mirror)) continue;
++            ItemStack handle = ((CraftItemStack) mirror).handle;
++            for (int i = 0; i < this.m_150109_().m_6643_(); i++) {
++               if (this.m_150109_().m_8020_(i) == handle) {
++                  this.m_150109_().m_6836_(i, ItemStack.f_41583_);
++                  break;
++               }
 +            }
++         }
++         m_6668_(p_9035_);
++         for (org.bukkit.inventory.ItemStack stack : eventDrops) {
++            if (original.contains(stack)) continue;
++            if (stack == null || stack.getType() == org.bukkit.Material.AIR || stack.getAmount() <= 0) continue;
++            this.m_7197_(CraftItemStack.asNMSCopy(stack), true, false);
 +         }
        }
  
