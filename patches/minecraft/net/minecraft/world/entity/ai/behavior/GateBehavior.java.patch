@@ -1,0 +1,55 @@
+--- a/net/minecraft/world/entity/ai/behavior/GateBehavior.java
++++ b/net/minecraft/world/entity/ai/behavior/GateBehavior.java
+@@ -58,27 +_,38 @@
+    }
+ 
+    public final void m_22558_(ServerLevel p_259934_, E p_259790_, long p_260259_) {
+-      this.f_22871_.m_147932_().filter((p_258342_) -> {
+-         return p_258342_.m_22536_() == Behavior.Status.RUNNING;
+-      }).forEach((p_258336_) -> {
+-         p_258336_.m_22558_(p_259934_, p_259790_, p_260259_);
+-      });
+-      if (this.f_22871_.m_147932_().noneMatch((p_258344_) -> {
+-         return p_258344_.m_22536_() == Behavior.Status.RUNNING;
+-      })) {
++      // Tenet start - plain loops instead of streams on the per-tick brain path
++      for (BehaviorControl<? super E> behavior : this.f_22871_) {
++         if (behavior.m_22536_() == Behavior.Status.RUNNING) {
++            behavior.m_22558_(p_259934_, p_259790_, p_260259_);
++         }
++      }
++      boolean anyRunning = false;
++      for (BehaviorControl<? super E> behavior : this.f_22871_) {
++         if (behavior.m_22536_() == Behavior.Status.RUNNING) {
++            anyRunning = true;
++            break;
++         }
++      }
++      if (!anyRunning) {
+          this.m_22562_(p_259934_, p_259790_, p_260259_);
+       }
++      // Tenet end
+ 
+    }
+ 
+    public final void m_22562_(ServerLevel p_259962_, E p_260250_, long p_259847_) {
+       this.f_256778_ = Behavior.Status.STOPPED;
+-      this.f_22871_.m_147932_().filter((p_258337_) -> {
+-         return p_258337_.m_22536_() == Behavior.Status.RUNNING;
+-      }).forEach((p_258341_) -> {
+-         p_258341_.m_22562_(p_259962_, p_260250_, p_259847_);
+-      });
+-      this.f_22868_.forEach(p_260250_.m_6274_()::m_21936_);
++      // Tenet start - plain loops instead of streams on the per-tick brain path
++      for (BehaviorControl<? super E> behavior : this.f_22871_) {
++         if (behavior.m_22536_() == Behavior.Status.RUNNING) {
++            behavior.m_22562_(p_259962_, p_260250_, p_259847_);
++         }
++      }
++      for (MemoryModuleType<?> memory : this.f_22868_) {
++         p_260250_.m_6274_().m_21936_(memory);
++      }
++      // Tenet end
+    }
+ 
+    public String m_22566_() {

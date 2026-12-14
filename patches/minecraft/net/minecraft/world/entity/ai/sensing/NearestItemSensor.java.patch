@@ -1,0 +1,29 @@
+--- a/net/minecraft/world/entity/ai/sensing/NearestItemSensor.java
++++ b/net/minecraft/world/entity/ai/sensing/NearestItemSensor.java
+@@ -22,15 +_,19 @@
+ 
+    protected void m_5578_(ServerLevel p_26697_, Mob p_26698_) {
+       Brain<?> brain = p_26698_.m_6274_();
++      // Tenet start - filter wanted items during the search, so only those are sorted and line-of-sight checked
+       List<ItemEntity> list = p_26697_.m_6443_(ItemEntity.class, p_26698_.m_20191_().m_82377_(32.0D, 16.0D, 32.0D), (p_26703_) -> {
+-         return true;
++         return p_26703_.m_19950_(p_26698_, 32.0D) && p_26698_.m_7243_(p_26703_.m_32055_());
+       });
+       list.sort(Comparator.comparingDouble(p_26698_::m_20280_));
+-      Optional<ItemEntity> optional = list.stream().filter((p_26706_) -> {
+-         return p_26698_.m_7243_(p_26706_.m_32055_());
+-      }).filter((p_26701_) -> {
+-         return p_26701_.m_19950_(p_26698_, 32.0D);
+-      }).filter(p_26698_::m_142582_).findFirst();
+-      brain.m_21886_(MemoryModuleType.f_26332_, optional);
++      ItemEntity nearest = null;
++      for (ItemEntity item : list) {
++         if (p_26698_.m_142582_(item)) {
++            nearest = item;
++            break;
++         }
++      }
++      brain.m_21886_(MemoryModuleType.f_26332_, Optional.ofNullable(nearest));
++      // Tenet end
+    }
+ }
