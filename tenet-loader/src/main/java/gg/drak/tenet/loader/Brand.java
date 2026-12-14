@@ -56,7 +56,7 @@ final class Brand {
         "Tenet settings live in mohist-config/mohist.yml.",
         "Mods go in mods/, Bukkit and Spigot plugins in plugins/. Both run side by side.",
         "A mod crashing on startup? Report it with the crash report: " + ISSUES,
-        "Lagging? Run /spark profiler. The spark profiler ships inside Tenet.",
+        "Lagging? On Java 21 or newer, run /spark profiler. Spark ships inside Tenet.",
         "Watch TPS and memory in a boss bar with /tpsbar and /rambar.",
         "Stay on one build: set build=<number> in " + CONFIG_FILE + ".",
         "Add JVM flags with jvm-args= in " + CONFIG_FILE + ", or before -jar.",
