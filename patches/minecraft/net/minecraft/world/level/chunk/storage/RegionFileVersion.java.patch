@@ -1,0 +1,126 @@
+--- a/net/minecraft/world/level/chunk/storage/RegionFileVersion.java
++++ b/net/minecraft/world/level/chunk/storage/RegionFileVersion.java
+@@ -23,7 +_,7 @@
+    public static final RegionFileVersion f_63744_ = m_63758_(new RegionFileVersion(2, (p_196964_) -> {
+       return new FastBufferedInputStream(new InflaterInputStream(p_196964_));
+    }, (p_196966_) -> {
+-      return new BufferedOutputStream(new DeflaterOutputStream(p_196966_));
++      return RegionFileVersion.FAST_DEFLATE ? new PooledDeflaterOutputStream(p_196966_) : new BufferedOutputStream(new DeflaterOutputStream(p_196966_)); // Tenet - pooled single-shot deflate
+    }));
+    public static final RegionFileVersion f_63745_ = m_63758_(new RegionFileVersion(3, (p_196960_) -> {
+       return p_196960_;
+@@ -70,4 +_,114 @@
+    interface StreamWrapper<O> {
+       O m_63770_(O p_63771_) throws IOException;
+    }
++
++   // Tenet start - pooled single-shot zlib for region chunks
++   // The stored format is plain zlib either way, so region files stay readable by vanilla and every region tool.
++   // Each thread keeps one Inflater and one Deflater instead of allocating native zlib state per chunk, and each
++   // chunk is coded in one pass over its whole buffer instead of through 512-byte stream buffers.
++   // Kill switch: -Dtenet.fastRegionDeflate=false.
++   static final boolean FAST_DEFLATE = Boolean.parseBoolean(System.getProperty("tenet.fastRegionDeflate", "true"));
++   private static final int MAX_INFLATED = 1 << 30;
++   private static final int CODER_BUFFER = 64 * 1024;
++   private static final ThreadLocal<java.util.zip.Inflater> INFLATER = ThreadLocal.withInitial(java.util.zip.Inflater::new);
++   private static final ThreadLocal<java.util.zip.Deflater> DEFLATER = ThreadLocal.withInitial(java.util.zip.Deflater::new);
++   private static final ThreadLocal<byte[]> CODER_SCRATCH = ThreadLocal.withInitial(() -> new byte[CODER_BUFFER]);
++
++   /**
++    * Inflates a whole zlib chunk held in memory. Returns null when the data is not a complete, valid zlib stream,
++    * so the caller decodes it through the regular streaming path and reports errors exactly as before.
++    */
++   @Nullable
++   static java.io.DataInputStream inflateInMemory(byte[] data, int offset, int length) {
++      if (!FAST_DEFLATE) {
++         return null;
++      }
++      java.util.zip.Inflater inflater = INFLATER.get();
++      inflater.reset();
++      inflater.setInput(data, offset, length);
++      try {
++         byte[] out = new byte[Math.max(8192, Math.min(MAX_INFLATED, length * 4))];
++         int size = 0;
++         while (!inflater.finished()) {
++            if (size == out.length) {
++               if (out.length >= MAX_INFLATED) {
++                  return null;
++               }
++               out = java.util.Arrays.copyOf(out, Math.min(MAX_INFLATED, out.length * 2));
++            }
++            int read = inflater.inflate(out, size, out.length - size);
++            if (read == 0 && !inflater.finished() && (inflater.needsInput() || inflater.needsDictionary())) {
++               return null;
++            }
++            size += read;
++         }
++         return new java.io.DataInputStream(new java.io.ByteArrayInputStream(out, 0, size));
++      } catch (java.util.zip.DataFormatException e) {
++         return null;
++      } finally {
++         inflater.reset();
++      }
++   }
++
++   /**
++    * Collects a chunk's bytes, then deflates them in one pass with the thread's Deflater when closed. Region chunk
++    * writers flush only on close, so holding the bytes until then writes the same zlib stream to the same target.
++    */
++   static final class PooledDeflaterOutputStream extends OutputStream {
++      private final OutputStream target;
++      private byte[] buf = new byte[CODER_BUFFER];
++      private int count;
++      private boolean closed;
++
++      PooledDeflaterOutputStream(OutputStream target) {
++         this.target = target;
++      }
++
++      private void ensureCapacity(int extra) throws IOException {
++         int needed = this.count + extra;
++         if (needed < 0) {
++            throw new IOException("Chunk data too large");
++         }
++         if (needed > this.buf.length) {
++            this.buf = java.util.Arrays.copyOf(this.buf, (int) Math.max(needed, Math.min((long) this.buf.length << 1, Integer.MAX_VALUE - 8)));
++         }
++      }
++
++      @Override
++      public void write(int b) throws IOException {
++         this.ensureCapacity(1);
++         this.buf[this.count++] = (byte) b;
++      }
++
++      @Override
++      public void write(byte[] b, int off, int len) throws IOException {
++         java.util.Objects.checkFromIndexSize(off, len, b.length);
++         this.ensureCapacity(len);
++         System.arraycopy(b, off, this.buf, this.count, len);
++         this.count += len;
++      }
++
++      @Override
++      public void close() throws IOException {
++         if (this.closed) {
++            return;
++         }
++         this.closed = true;
++         java.util.zip.Deflater deflater = DEFLATER.get();
++         byte[] scratch = CODER_SCRATCH.get();
++         try (OutputStream out = this.target) {
++            deflater.reset();
++            deflater.setInput(this.buf, 0, this.count);
++            deflater.finish();
++            while (!deflater.finished()) {
++               int written = deflater.deflate(scratch, 0, scratch.length);
++               out.write(scratch, 0, written);
++            }
++         } finally {
++            deflater.reset();
++            this.buf = null;
++         }
++      }
++   }
++   // Tenet end
+ }

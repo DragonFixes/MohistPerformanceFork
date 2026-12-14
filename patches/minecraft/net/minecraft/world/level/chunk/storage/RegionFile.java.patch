@@ -29,3 +29,18 @@
           int l = k * 4096;
           ByteBuffer bytebuffer = ByteBuffer.allocate(l);
           this.f_63621_.read(bytebuffer, (long)(j * 4096));
+@@ -136,6 +_,14 @@
+                   f_63619_.error("Declared size {} of chunk {} is negative", i1, p_63646_);
+                   return null;
+                } else {
++                  // Tenet start - inflate in-memory deflate chunks in one call
++                  if (b0 == RegionFileVersion.f_63744_.m_63755_()) {
++                     DataInputStream inflated = RegionFileVersion.inflateInMemory(bytebuffer.array(), bytebuffer.arrayOffset() + bytebuffer.position(), j1);
++                     if (inflated != null) {
++                        return inflated;
++                     }
++                  }
++                  // Tenet end
+                   return this.m_63650_(p_63646_, b0, m_63659_(bytebuffer, j1));
+                }
+             }
