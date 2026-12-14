@@ -114,6 +114,14 @@
  import net.minecraft.world.inventory.AbstractContainerMenu;
  import net.minecraft.world.inventory.ContainerListener;
  import net.minecraft.world.inventory.ContainerSynchronizer;
+@@ -122,6 +_,7 @@
+ import net.minecraft.world.item.ComplexItem;
+ import net.minecraft.world.item.ItemCooldowns;
+ import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.item.enchantment.EnchantmentHelper;
+ import net.minecraft.world.item.Items;
+ import net.minecraft.world.item.ServerItemCooldowns;
+ import net.minecraft.world.item.WrittenBookItem;
 @@ -133,6 +_,7 @@
  import net.minecraft.world.level.Level;
  import net.minecraft.world.level.biome.BiomeManager;
@@ -420,7 +428,7 @@
           CrashReport crashreport = CrashReport.m_127521_(throwable, "Ticking player");
           CrashReportCategory crashreportcategory = crashreport.m_127514_("Player being ticked");
           this.m_7976_(crashreportcategory);
-@@ -563,16 +_,52 @@
+@@ -563,16 +_,67 @@
     }
  
     private void m_9104_(ObjectiveCriteria p_9105_, int p_9106_) {
@@ -430,6 +438,14 @@
        });
     }
  
++   private static boolean sameStacks(List<org.bukkit.inventory.ItemStack> a, List<org.bukkit.inventory.ItemStack> b) {
++      if (a.size() != b.size()) return false;
++      for (int i = 0; i < a.size(); i++) {
++         if (a.get(i) != b.get(i)) return false;
++      }
++      return true;
++   }
++
     public void m_6667_(DamageSource p_9035_) {
        this.m_146850_(GameEvent.f_223707_);
 +      if (net.minecraftforge.common.ForgeHooks.onLivingDeath(this, p_9035_)) return;
@@ -445,6 +461,12 @@
 +      boolean keepInventory = KeepInventory.inventory(this) || this.f_19853_.m_46469_().m_46207_(GameRules.f_46133_) || this.m_5833_();
 +
 +      if (!keepInventory) {
++         // Mirrors of the inventory, so plugins see the real drops and can take items out of them
++         for (ItemStack item : this.m_150109_().getContents()) {
++            if (!item.m_41619_() && !EnchantmentHelper.m_44924_(item)) {
++               loot.add(CraftItemStack.asCraftMirror(item));
++            }
++         }
 +         Collection<ItemEntity> drops = this.captureDrops(null);
 +         if (drops != null) {
 +            for (ItemEntity entity : drops) {
@@ -458,6 +480,7 @@
 +      String deathmessage = defaultMessage.getString();
 +
 +      keepLevel = keepInventory; // SPIGOT-2222: pre-set keepLevel
++      List<org.bukkit.inventory.ItemStack> originalLoot = new ArrayList<>(loot);
 +      org.bukkit.event.entity.PlayerDeathEvent event = CraftEventFactory.callPlayerDeathEvent(this, loot, deathmessage, keepLevel);
 +
 +      // SPIGOT-943 - only call if they have an inventory open
@@ -484,7 +507,7 @@
           }
        } else {
           this.f_8906_.m_9829_(new ClientboundPlayerCombatKillPacket(this.m_19879_(), CommonComponents.f_237098_));
-@@ -601,11 +_,16 @@
+@@ -601,11 +_,29 @@
           this.m_9215_();
        }
  
@@ -492,7 +515,20 @@
 -         this.m_6668_(p_9035_);
 +      // we clean the player's inventory after the EntityDeathEvent is called so plugins can get the exact state of the inventory.
 +      if (!event.getKeepInventory()) {
-+         m_6668_(p_9035_);
++         List<org.bukkit.inventory.ItemStack> eventDrops = event.getDrops();
++         if (sameStacks(originalLoot, eventDrops)) {
++            m_6668_(p_9035_);
++         } else {
++            // A plugin changed the drops (a grave plugin takes them all): the inventory must not
++            // drop on top of them, so it is emptied and only the event's list is dropped. Loot
++            // tables and mod drops still go through dropAllDeathLoot and LivingDropsEvent.
++            this.m_150109_().m_6211_();
++            m_6668_(p_9035_);
++            for (org.bukkit.inventory.ItemStack stack : eventDrops) {
++               if (stack == null || stack.getType() == org.bukkit.Material.AIR || stack.getAmount() <= 0) continue;
++               this.m_7197_(CraftItemStack.asNMSCopy(stack), true, false);
++            }
++         }
        }
  
 -      this.m_36329_().m_83427_(ObjectiveCriteria.f_83590_, this.m_6302_(), Score::m_83392_);
