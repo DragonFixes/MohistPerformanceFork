@@ -38,8 +38,9 @@ import org.bukkit.plugin.Plugin;
  * <p>
  * Configured by {@code spark.enabled} and {@code spark.enable-immediately} in
  * mohist.yml. Starting the server with {@code -Dpaper.preferSparkPlugin=true}
- * loads the spark plugin instead; a spark mod in the mods folder always takes
- * precedence, since mods cannot be skipped.
+ * loads the spark plugin instead. The launcher's {@code AutoDeleteMods} moves the
+ * spark mod out of the mods folder before mods load; if one is loaded anyway, it
+ * takes precedence.
  */
 // It's like electricity.
 public final class SparksFly {

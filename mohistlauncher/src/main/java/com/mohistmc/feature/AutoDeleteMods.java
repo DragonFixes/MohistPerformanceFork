@@ -28,7 +28,11 @@ public class AutoDeleteMods {
             "me.towdium.jecharacters.JustEnoughCharacters" /*JustEnoughCharacters*/,
             "com.lootbeams.LootBeams" /*LootBeams*/,
             "net.darkhax.maxhealthfix.MaxHealthFixForge" /*Max-Health-Fix*/,
-            "optifine.Differ" /*OptiFine*/));
+            "optifine.Differ" /*OptiFine*/,
+            "com.ishland.c2me.C2MEMod" /*C2ME, C2MEF, Connectored C2ME*/,
+            "com.ishland.c2me.C2MEForge" /*c2meforge*/,
+            // Crashes the JVM on Java 24+; spark-paper ships inside the server instead.
+            "me.lucko.spark.forge.ForgeSparkMod" /*spark*/));
 
     public static void jar() throws Exception {
         System.out.println(I18n.as("update.mods"));
