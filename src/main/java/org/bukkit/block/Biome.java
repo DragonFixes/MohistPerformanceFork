@@ -85,6 +85,11 @@ public enum Biome implements Keyed, net.kyori.adventure.translation.Translatable
         this.key = NamespacedKey.minecraft(name().toLowerCase(Locale.ROOT));
     }
 
+    // Biomes of mods and datapacks, whose key cannot be derived from the constant name
+    private Biome(NamespacedKey key) {
+        this.key = key;
+    }
+
     @NotNull
     @Override
     public NamespacedKey getKey() {
@@ -94,7 +99,7 @@ public enum Biome implements Keyed, net.kyori.adventure.translation.Translatable
     // Paper start
     @Override
     public @NotNull String translationKey() {
-        return "biome.minecraft." + this.key.getKey();
+        return "biome." + this.key.getNamespace() + "." + this.key.getKey().replace('/', '.');
     }
     // Paper end
 }

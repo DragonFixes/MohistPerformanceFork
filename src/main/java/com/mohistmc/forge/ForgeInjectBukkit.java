@@ -8,7 +8,6 @@ import com.mohistmc.api.ServerAPI;
 import com.mohistmc.bukkit.entity.MohistModsEntity;
 import com.mohistmc.dynamicenum.MohistDynamEnum;
 import java.lang.reflect.Modifier;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -125,7 +124,7 @@ public class ForgeInjectBukkit {
             ResourceLocation resourceLocation = registry.getKey(item);
             if (isMods(resourceLocation) || CraftMagicNumbers.ITEM_MATERIAL.get(item) == null) {
                 // inject item materials into Bukkit for FML
-                String materialName = materialName(resourceLocation);
+                String materialName = constantName(resourceLocation);
                 int id = Item.getId(item);
                 Material material = Material.addMaterial(materialName, id, item.getMaxStackSize(item.getDefaultInstance()), false, true, resourceLocation);
 
@@ -143,7 +142,7 @@ public class ForgeInjectBukkit {
             ResourceLocation resourceLocation = registry.getKey(block);
             if (isMods(resourceLocation) || CraftMagicNumbers.BLOCK_MATERIAL.get(block) == null) {
                 // inject block materials into Bukkit for FML
-                String materialName = materialName(resourceLocation);
+                String materialName = constantName(resourceLocation);
                 int id = Item.getId(block.asItem());
                 Item item = Item.byId(id);
                 Material material = Material.addMaterial(materialName, id, item.getMaxStackSize(item.getDefaultInstance()), true, false, resourceLocation);
@@ -215,8 +214,8 @@ public class ForgeInjectBukkit {
         var registry = ForgeRegistries.PARTICLE_TYPES;
         for (ParticleType<?> particleType : ForgeRegistries.PARTICLE_TYPES) {
             ResourceLocation resourceLocation = registry.getKey(particleType);
-            String name = normalizeName(resourceLocation.toString());
-            if (!resourceLocation.getNamespace().equals(NamespacedKey.MINECRAFT)) {
+            if (isMods(resourceLocation) || org.bukkit.craftbukkit.v1_20_R1.CraftParticle.toBukkit(particleType) == null) {
+                String name = constantName(resourceLocation);
                 Particle particle = MohistDynamEnum.addEnum(Particle.class, name);
                 if (particle != null) {
                     org.bukkit.craftbukkit.v1_20_R1.CraftParticle.putParticles(particle, resourceLocation);
@@ -227,19 +226,19 @@ public class ForgeInjectBukkit {
     }
 
     public static void addEnumBiome() {
-        List<String> map = new ArrayList<>();
-        var registry = ForgeRegistries.BIOMES;
+        // Biomes are data driven: the server's registry holds the loaded ones, ForgeRegistries.BIOMES does not.
+        var registry = ServerAPI.getNMSServer().registryAccess().registryOrThrow(Registries.BIOME);
         for (net.minecraft.world.level.biome.Biome biome : registry) {
             ResourceLocation resourceLocation = registry.getKey(biome);
-            String biomeName = normalizeName(resourceLocation.toString());
-            if (isMods(resourceLocation) && !map.contains(biomeName)) {
-                map.add(biomeName);
-                org.bukkit.block.Biome biomeCB = MohistDynamEnum.addEnum(org.bukkit.block.Biome.class, biomeName);
-                biomeBiomeMap.put(biome, biomeCB);
-                MohistMC.LOGGER.debug("Save-BIOME:" + biomeCB.name() + " - " + biomeName);
+            if (needsConstant(org.bukkit.Registry.BIOME, resourceLocation)) {
+                String biomeName = constantName(resourceLocation.withPath(path -> path.replace('/', '_')));
+                Biome biomeCB = MohistDynamEnum.addEnum(Biome.class, biomeName, List.of(NamespacedKey.class), List.of(CraftNamespacedKey.fromMinecraft(resourceLocation)));
+                if (biomeCB != null) {
+                    biomeBiomeMap.put(biome, biomeCB);
+                    MohistMC.LOGGER.debug("Save-BIOME:{} - {}", biomeCB.name(), resourceLocation);
+                }
             }
         }
-        map.clear();
     }
 
 
@@ -275,8 +274,8 @@ public class ForgeInjectBukkit {
         for (net.minecraft.world.entity.EntityType<?> entity : registry) {
             ResourceLocation resourceLocation = registry.getKey(entity);
             if (resourceLocation != null) {
-                String entityType = normalizeName(resourceLocation.toString());
-                if (isMods(resourceLocation)) {
+                if (needsConstant(org.bukkit.Registry.ENTITY_TYPE, resourceLocation)) {
+                    String entityType = constantName(resourceLocation);
                     int typeId = entityType.hashCode();
                     EntityType bukkitType = MohistDynamEnum.addEnum(EntityType.class, entityType, List.of(String.class, Class.class, Integer.TYPE, Boolean.TYPE), List.of(entityType.toLowerCase(), MohistModsEntity.class, typeId, false));
                     if (bukkitType != null) {
@@ -307,7 +306,7 @@ public class ForgeInjectBukkit {
         var registry = ForgeRegistries.ATTRIBUTES;
         for (Attribute attribute : registry) {
             ResourceLocation resourceLocation = registry.getKey(attribute);
-            if (isMods(resourceLocation)) {
+            if (needsConstant(org.bukkit.Registry.ATTRIBUTE, resourceLocation)) {
                 String name = normalizeName(resourceLocation.getPath());
                 org.bukkit.attribute.Attribute ab = MohistDynamEnum.addEnum(org.bukkit.attribute.Attribute.class, name, List.of(String.class), List.of(resourceLocation.toString()));
                 if (ab != null) {
@@ -372,13 +371,14 @@ public class ForgeInjectBukkit {
     public static void addEnumArt() {
         int i = Art.values().length;
         for (var entry : ForgeRegistries.PAINTING_VARIANTS) {
-            int width = entry.getWidth();
-            int height = entry.getHeight();
+            // Painting variants are sized in pixels, Art in blocks
+            int width = entry.getWidth() / 16;
+            int height = entry.getHeight() / 16;
             ResourceLocation resourceLocation = ForgeRegistries.PAINTING_VARIANTS.getKey(entry);
-            if (isMods(resourceLocation)) {
-                String name = normalizeName(resourceLocation.toString());
+            if (needsConstant(org.bukkit.Registry.ART, resourceLocation)) {
+                String name = constantName(resourceLocation);
                 String lookupName = resourceLocation.getPath().toLowerCase(Locale.ROOT);
-                int id = i - 1;
+                int id = i;
                 Art art = MohistDynamEnum.addEnum(Art.class, name, List.of(Integer.TYPE, Integer.TYPE, Integer.TYPE), List.of(id, width, height));
                 Art.BY_NAME.put(lookupName, art);
                 Art.BY_ID.put(id, art);
@@ -392,7 +392,7 @@ public class ForgeInjectBukkit {
         var registry = ForgeRegistries.SOUND_EVENTS;
         for (SoundEvent statType : registry) {
             ResourceLocation resourceLocation = registry.getKey(statType);
-            if (isMods(resourceLocation)) {
+            if (needsConstant(org.bukkit.Registry.SOUNDS, resourceLocation)) {
                 String name = resourceLocation.getPath().replace(".", "_").toUpperCase(Locale.ROOT);
                 Sound sound = MohistDynamEnum.addEnum(Sound.class, name, List.of(String.class), List.of(resourceLocation.toString()));
                 Sound.MODD_SOUNDS.put(statType, sound);
@@ -416,11 +416,18 @@ public class ForgeInjectBukkit {
     }
 
     /**
-     * The Material constant name for a registry entry. Backport mods register items and blocks of later Minecraft
-     * versions under the minecraft namespace; those are named by path alone, like every vanilla Material, so that
-     * Material.matchMaterial("minecraft:...") finds them.
+     * Whether a registry entry needs a Bukkit constant added for it. The namespace alone does not tell: backport mods
+     * register content of later Minecraft versions under the minecraft namespace, which Bukkit has no constant for.
      */
-    private static String materialName(ResourceLocation resourceLocation) {
+    private static boolean needsConstant(org.bukkit.Registry<?> registry, ResourceLocation resourceLocation) {
+        return resourceLocation != null && (isMods(resourceLocation) || registry.get(CraftNamespacedKey.fromMinecraft(resourceLocation)) == null);
+    }
+
+    /**
+     * The enum constant name for a registry entry: namespace and path for mods, and the path alone in the minecraft
+     * namespace, like every vanilla constant, so that lookups such as Material.matchMaterial("minecraft:...") find it.
+     */
+    private static String constantName(ResourceLocation resourceLocation) {
         return normalizeName(isMods(resourceLocation) ? resourceLocation.toString() : resourceLocation.getPath());
     }
 

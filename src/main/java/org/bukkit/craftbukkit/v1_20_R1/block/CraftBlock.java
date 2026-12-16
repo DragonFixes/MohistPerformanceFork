@@ -354,7 +354,11 @@ public class CraftBlock implements Block {
             return null;
         }
 
-        return ForgeInjectBukkit.biomeBiomeMap.getOrDefault(base, Registry.BIOME.get(CraftNamespacedKey.fromMinecraft(registry.getKey(base))));
+        Biome biome = ForgeInjectBukkit.biomeBiomeMap.get(base);
+        if (biome == null) {
+            biome = Registry.BIOME.get(CraftNamespacedKey.fromMinecraft(registry.getKey(base)));
+        }
+        return (biome == null) ? Biome.CUSTOM : biome;
     }
 
     public static Holder<net.minecraft.world.level.biome.Biome> biomeToBiomeBase(net.minecraft.core.Registry<net.minecraft.world.level.biome.Biome> registry, Biome bio) {
