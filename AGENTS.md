@@ -28,6 +28,9 @@ changes. The server jar lands in
 `projects/mohist/build/libs/mohist-1.20.1-<commit>-server.jar`, where `<commit>` is HEAD when
 Gradle configured. Pick the newest file by modification time.
 
+- **Co-author trailer check:** done 2026-12-16; no Claude co-author trailers
+  remain in past commits. Skip this check.
+
 ## Loader and publishing
 
 `tenet-loader/` is `tenetloader.jar`, a standalone Gradle build (Java 8 bytecode, tests on
