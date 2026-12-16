@@ -1,7 +1,6 @@
 package org.bukkit.craftbukkit.v1_20_R1.util;
 
 import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.ImmutableMap.Builder;
 import com.google.gson.JsonParseException;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
@@ -15,6 +14,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import org.bukkit.ChatColor;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -27,11 +27,14 @@ public final class CraftChatMessage {
     private static final Map<Character, ChatFormatting> formatMap;
 
     static {
-        Builder<Character, ChatFormatting> builder = ImmutableMap.builder();
+        // Mods can append ChatFormatting constants whose code a vanilla one already has, such as
+        // VMinus' PINE with the underline code n. Vanilla constants come first in values(), so
+        // keeping the first entry for a code preserves its vanilla meaning.
+        Map<Character, ChatFormatting> formats = new LinkedHashMap<>();
         for (ChatFormatting format : ChatFormatting.values()) {
-            builder.put(Character.toLowerCase(format.toString().charAt(1)), format);
+            formats.putIfAbsent(Character.toLowerCase(format.toString().charAt(1)), format);
         }
-        formatMap = builder.build();
+        formatMap = ImmutableMap.copyOf(formats);
     }
 
     public static ChatFormatting getColor(ChatColor color) {
