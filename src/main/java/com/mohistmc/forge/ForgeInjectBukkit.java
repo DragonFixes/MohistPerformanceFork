@@ -123,9 +123,9 @@ public class ForgeInjectBukkit {
         var registry = ForgeRegistries.ITEMS;
         for (Item item : registry) {
             ResourceLocation resourceLocation = registry.getKey(item);
-            if (isMods(resourceLocation)) {
+            if (isMods(resourceLocation) || CraftMagicNumbers.ITEM_MATERIAL.get(item) == null) {
                 // inject item materials into Bukkit for FML
-                String materialName = normalizeName(resourceLocation.toString());
+                String materialName = materialName(resourceLocation);
                 int id = Item.getId(item);
                 Material material = Material.addMaterial(materialName, id, item.getMaxStackSize(item.getDefaultInstance()), false, true, resourceLocation);
 
@@ -141,9 +141,9 @@ public class ForgeInjectBukkit {
         var registry = ForgeRegistries.BLOCKS;
         for (Block block : registry) {
             ResourceLocation resourceLocation = registry.getKey(block);
-            if (isMods(resourceLocation)) {
+            if (isMods(resourceLocation) || CraftMagicNumbers.BLOCK_MATERIAL.get(block) == null) {
                 // inject block materials into Bukkit for FML
-                String materialName = normalizeName(resourceLocation.toString());
+                String materialName = materialName(resourceLocation);
                 int id = Item.getId(block.asItem());
                 Item item = Item.byId(id);
                 Material material = Material.addMaterial(materialName, id, item.getMaxStackSize(item.getDefaultInstance()), true, false, resourceLocation);
@@ -413,6 +413,15 @@ public class ForgeInjectBukkit {
             }
         }
         return name;
+    }
+
+    /**
+     * The Material constant name for a registry entry. Backport mods register items and blocks of later Minecraft
+     * versions under the minecraft namespace; those are named by path alone, like every vanilla Material, so that
+     * Material.matchMaterial("minecraft:...") finds them.
+     */
+    private static String materialName(ResourceLocation resourceLocation) {
+        return normalizeName(isMods(resourceLocation) ? resourceLocation.toString() : resourceLocation.getPath());
     }
 
     public static String normalizeName(String name) {
