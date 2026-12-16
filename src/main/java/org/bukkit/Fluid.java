@@ -32,6 +32,11 @@ public enum Fluid implements Keyed {
         this.key = NamespacedKey.minecraft(this.name().toLowerCase(Locale.ROOT));
     }
 
+    // Mohist - mod fluids carry their own registry key, since two mods may use the same path
+    private Fluid(NamespacedKey key) {
+        this.key = key;
+    }
+
     @NotNull
     @Override
     public NamespacedKey getKey() {

@@ -66,6 +66,7 @@ import org.bukkit.craftbukkit.v1_20_R1.enchantments.CraftEnchantment;
 import org.bukkit.craftbukkit.v1_20_R1.potion.CraftPotionEffectType;
 import org.bukkit.craftbukkit.v1_20_R1.potion.CraftPotionUtil;
 import org.bukkit.craftbukkit.v1_20_R1.util.CraftMagicNumbers;
+import org.bukkit.craftbukkit.v1_20_R1.util.CraftNamespacedKey;
 import org.bukkit.craftbukkit.v1_20_R1.util.CraftSpawnCategory;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.SpawnCategory;
@@ -322,10 +323,12 @@ public class ForgeInjectBukkit {
         for (net.minecraft.world.level.material.Fluid fluidType : registry) {
             ResourceLocation resourceLocation = registry.getKey(fluidType);
             if (isMods(resourceLocation)) {
-                String name = normalizeName(resourceLocation.getPath());
-                Fluid fluid = MohistDynamEnum.addEnum(Fluid.class, name);
-                CraftMagicNumbers.FLUIDTYPE_FLUID.put(fluidType, fluid);
-                MohistMC.LOGGER.debug("Registered forge Fluid as Fluid(Bukkit) {}", fluid.name());
+                String name = uniqueEnumName(Fluid.class, resourceLocation);
+                Fluid fluid = MohistDynamEnum.addEnum(Fluid.class, name, List.of(NamespacedKey.class), List.of(CraftNamespacedKey.fromMinecraft(resourceLocation)));
+                if (fluid != null) {
+                    CraftMagicNumbers.FLUIDTYPE_FLUID.put(fluidType, fluid);
+                    MohistMC.LOGGER.debug("Registered forge Fluid as Fluid(Bukkit) {}", fluid.name());
+                }
             }
         }
     }
@@ -335,7 +338,7 @@ public class ForgeInjectBukkit {
         for (StatType<?> statType : registry) {
             ResourceLocation resourceLocation = registry.getKey(statType);
             if (isMods(resourceLocation)) {
-                String name = normalizeName(resourceLocation.getPath());
+                String name = uniqueEnumName(Statistic.class, resourceLocation);
                 Statistic statistic = MohistDynamEnum.addEnum(Statistic.class, name);
                 statisticMap.put(statType, statistic);
                 MohistMC.LOGGER.debug("Registered forge StatType as Statistic(Bukkit) {}", statistic.name());
@@ -396,6 +399,20 @@ public class ForgeInjectBukkit {
                 MohistMC.LOGGER.debug("Registered mods SoundEvent as Sound(Bukkit) {}", sound.name());
             }
         }
+    }
+
+    /**
+     * The enum constant name for a mod's registry entry: its path, or its namespace and path when another constant
+     * of {@code type} already has that name, since different mods may register entries with the same path.
+     */
+    private static <T extends Enum<T>> String uniqueEnumName(Class<T> type, ResourceLocation resourceLocation) {
+        String name = normalizeName(resourceLocation.getPath());
+        for (T constant : type.getEnumConstants()) {
+            if (constant.name().equals(name)) {
+                return normalizeName(resourceLocation.toString());
+            }
+        }
+        return name;
     }
 
     public static String normalizeName(String name) {
