@@ -1,14 +1,14 @@
-# Tenet loader
+# ForgeFastPaper loader
 
-`tenetloader.jar` starts a Tenet server and keeps it up to date. Put it in the server folder and
+`forgefastpaperloader.jar` starts a ForgeFastPaper server and keeps it up to date. Put it in the server folder and
 start it in place of the server jar:
 
 ```sh
-java -Xmx8G -jar tenetloader.jar nogui
+java -Xmx8G -jar forgefastpaperloader.jar nogui
 ```
 
 Download the newest loader from
-[`api.drak.gg/v1/software/server/tenet/loader/latest`](https://api.drak.gg/v1/software/server/tenet/loader/latest).
+[`api.drak.gg/v1/software/server/forgefastpaper/loader/latest`](https://api.drak.gg/v1/software/server/forgefastpaper/loader/latest).
 
 On every start it:
 
@@ -18,9 +18,9 @@ On every start it:
    (start count, how the last run ended, total uptime).
 2. Checks that Java 17 or newer is installed, before downloading anything.
 3. Asks `api.drak.gg` for the newest build of your Minecraft version. The build is downloaded
-   only if its SHA-256 differs from the jar in `cache/tenet/`, and a download replaces the cached
+   only if its SHA-256 differs from the jar in `cache/forgefastpaper/`, and a download replaces the cached
    jar only once its hash checks out. If the API is unreachable, the cached jar runs.
-4. Starts Tenet in a child JVM with the heap and flag preset set up. The server folder stays the
+4. Starts ForgeFastPaper in a child JVM with the heap and flag preset set up. The server folder stays the
    working directory, so `libraries/`, `mods/`, `plugins/` and `mohist-config/` are where they
    always were. Console input reaches the server as usual, and the loader exits with the
    server's exit code.
@@ -29,7 +29,7 @@ The loader needs no particular Java to start, so on an old JVM it tells you whic
 
 ## Settings
 
-The first start writes `tenet-loader.properties`. When the loader gains new settings, they are
+The first start writes `forgefastpaper-loader.properties`. When the loader gains new settings, they are
 added to an existing file.
 
 | Key | Default | What it does |
@@ -41,7 +41,7 @@ added to an existing file.
 | `api-url` | `https://api.drak.gg` | Where builds come from |
 | `memory` | `auto` | Heap such as `4G`; `auto` is explained below |
 | `flags` | `aikar` | `aikar` (G1 for Minecraft), `zgc`, or `none` |
-| `simd` | `false` | Adds `--add-modules=jdk.incubator.vector`; Tenet does not use it |
+| `simd` | `false` | Adds `--add-modules=jdk.incubator.vector`; ForgeFastPaper does not use it |
 | `jvm-args` | | More JVM arguments, space separated |
 | `server-args` | | More server arguments, e.g. `nogui --port 25566` |
 | `java` | | Java executable for the server; empty uses the loader's |
@@ -73,8 +73,8 @@ Add `--loader-dry-run` to print the report and the server command without starti
 
 ## Server panels
 
-For Pterodactyl and similar panels, set the server jar to `tenetloader.jar` and keep the usual
-startup line, e.g. `java -Xms128M -XX:MaxRAMPercentage=95.0 -jar tenetloader.jar`. A stop from
+For Pterodactyl and similar panels, set the server jar to `forgefastpaperloader.jar` and keep the usual
+startup line, e.g. `java -Xms128M -XX:MaxRAMPercentage=95.0 -jar forgefastpaperloader.jar`. A stop from
 the panel sends SIGTERM to the loader, which forwards it so the server saves and stops. If it
 hasn't stopped after 90 seconds, it is killed.
 
@@ -82,7 +82,7 @@ hasn't stopped after 90 seconds, it is killed.
 
 ```powershell
 scripts\build-loader.bat              # build + tests, copy to deploy\loader\
-scripts\publish-loader.bat            # upload deploy\loader\tenetloader.jar to api.drak.gg
+scripts\publish-loader.bat            # upload deploy\loader\forgefastpaperloader.jar to api.drak.gg
 ```
 
 The loader is a standalone Gradle build compiled for Java 8 bytecode, separate from the server

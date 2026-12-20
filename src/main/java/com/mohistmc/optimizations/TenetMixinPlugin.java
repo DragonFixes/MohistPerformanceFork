@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Gates the mixins in {@code tenet.mixins.json}, Tenet's optimizations for third-party mods.
+ * Gates the mixins in {@code tenet.mixins.json}, ForgeFastPaper's optimizations for third-party mods.
  * <p>
  * Each mixin names the mods it patches and the versions whose source it was written against. A mixin is applied
  * only when every one of those mods is installed at one of those versions; otherwise it is skipped with a log line
@@ -29,7 +29,7 @@ import java.util.Set;
  */
 public class TenetMixinPlugin implements IMixinConfigPlugin {
 
-    private static final Logger LOGGER = LogManager.getLogger("Tenet");
+    private static final Logger LOGGER = LogManager.getLogger("ForgeFastPaper");
 
     /** AE2 releases whose storage and crafting classes match what the AE2 mixins were written against. */
     private static final Set<String> AE2 = Set.of("15.4.10", "15.4.11", "15.4.12");
@@ -73,22 +73,22 @@ public class TenetMixinPlugin implements IMixinConfigPlugin {
         String name = mixinClassName.startsWith(mixinPackage) ? mixinClassName.substring(mixinPackage.length()) : mixinClassName;
         String simpleName = name.substring(name.lastIndexOf('.') + 1);
         if (disabled.contains(simpleName) || disabled.contains(name)) {
-            LOGGER.info("Tenet optimization {} disabled by -Dtenet.mixins.disabled", name);
+            LOGGER.info("ForgeFastPaper optimization {} disabled by -Dtenet.mixins.disabled", name);
             return false;
         }
         Map<String, Set<String>> requirements = REQUIREMENTS.get(name);
         if (requirements == null) {
-            LOGGER.warn("Tenet optimization {} has no declared mod requirements; skipping it", name);
+            LOGGER.warn("ForgeFastPaper optimization {} has no declared mod requirements; skipping it", name);
             return false;
         }
         for (Map.Entry<String, Set<String>> requirement : requirements.entrySet()) {
             String version = modVersion(requirement.getKey());
             if (version == null) {
-                LOGGER.debug("Tenet optimization {} skipped: {} is not installed", name, requirement.getKey());
+                LOGGER.debug("ForgeFastPaper optimization {} skipped: {} is not installed", name, requirement.getKey());
                 return false;
             }
             if (!requirement.getValue().contains(version)) {
-                LOGGER.warn("Tenet optimization {} skipped: {} {} is not a tested version (tested: {})",
+                LOGGER.warn("ForgeFastPaper optimization {} skipped: {} {} is not a tested version (tested: {})",
                         name, requirement.getKey(), version, requirement.getValue());
                 return false;
             }
@@ -125,6 +125,6 @@ public class TenetMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
-        LOGGER.info("Applied Tenet optimization {} to {}", mixinClassName.substring(mixinPackage.length()), targetClassName);
+        LOGGER.info("Applied ForgeFastPaper optimization {} to {}", mixinClassName.substring(mixinPackage.length()), targetClassName);
     }
 }

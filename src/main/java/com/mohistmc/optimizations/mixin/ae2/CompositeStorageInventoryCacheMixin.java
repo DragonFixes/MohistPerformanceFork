@@ -51,7 +51,7 @@ public abstract class CompositeStorageInventoryCacheMixin implements InventoryCa
     }
 
     /**
-     * @author Tenet
+     * @author ForgeFastPaper
      * @reason Stop diffing at the first difference; see the class comment. Matches AE2 15.4.10-15.4.12, the
      * versions {@code TenetMixinPlugin} allows.
      */

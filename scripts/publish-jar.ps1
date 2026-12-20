@@ -2,12 +2,12 @@
 
 <#
 .SYNOPSIS
-    Publishes a Tenet server jar (or the loader) to api.drak.gg.
+    Publishes a ForgeFastPaper server jar (or the loader) to api.drak.gg.
 
 .DESCRIPTION
     Uploads the jar to POST /api/v1/software/<project>/builds. The API stores it
     in the downloads bucket, records its SHA-256, and assigns the next build
-    number for that Minecraft version; the Tenet loader then picks it up on
+    number for that Minecraft version; the ForgeFastPaper loader then picks it up on
     its next start.
 
     The API token is read from the DRAKGG_API_TOKEN environment variable (a
@@ -20,10 +20,10 @@
 
 .PARAMETER Jar
     The jar to upload. Default: the newest mohist-*-server.jar in projects\mohist\build\libs\, or
-    deploy\loader\tenetloader.jar with -Project tenet-loader.
+    deploy\loader\forgefastpaperloader.jar with -Project forgefastpaper-loader.
 
 .PARAMETER Project
-    API project id. Default tenet; use tenet-loader for the loader.
+    API project id. Default forgefastpaper; use forgefastpaper-loader for the loader.
 
 .PARAMETER McVersion
     Minecraft version the build targets. Default: MC_VERSION in build.gradle,
@@ -63,7 +63,7 @@
     Publishes a beta build without asking.
 
 .EXAMPLE
-    PS> .\scripts\publish-jar.ps1 -Project tenet-loader
+    PS> .\scripts\publish-jar.ps1 -Project forgefastpaper-loader
     Publishes the loader built by scripts\build-loader.
 
 .EXAMPLE
@@ -73,7 +73,7 @@
 [CmdletBinding()]
 param(
     [string]$Jar,
-    [string]$Project = 'tenet',
+    [string]$Project = 'forgefastpaper',
     [string]$McVersion,
     [string]$Channel = 'stable',
     [string]$Commit,
@@ -90,12 +90,12 @@ $DirectThreshold = 90MB
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $deploy = Join-Path $root 'deploy'
-$isLoader = $Project -eq 'tenet-loader'
+$isLoader = $Project -eq 'forgefastpaper-loader'
 
 try {
     if (-not $Jar) {
         if ($isLoader) {
-            $Jar = Join-Path $deploy 'loader\tenetloader.jar'
+            $Jar = Join-Path $deploy 'loader\forgefastpaperloader.jar'
         } else {
             $libs = Join-Path $root 'projects\mohist\build\libs'
             $newest = Get-ChildItem -Path $libs -Filter 'mohist-*-server.jar' -File -ErrorAction SilentlyContinue |

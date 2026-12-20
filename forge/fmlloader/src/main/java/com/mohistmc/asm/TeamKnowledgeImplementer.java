@@ -33,7 +33,7 @@ import java.util.List;
  */
 public class TeamKnowledgeImplementer implements Implementer {
 
-    private static final Logger LOGGER = LogManager.getLogger("Tenet");
+    private static final Logger LOGGER = LogManager.getLogger("ForgeFastPaper");
 
     private static final String SHARING = "cn/leomc/teamprojecte/KnowledgeData$Sharing";
     private static final String KNOWLEDGE_FIELD = "knowledge";

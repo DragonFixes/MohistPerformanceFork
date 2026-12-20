@@ -1,4 +1,4 @@
-package gg.drak.tenet.loader;
+package gg.drak.forgefastpaper.loader;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -103,7 +103,7 @@ class LoaderTest {
         assertEquals(512L * 1024 * 1024, Format.parseHeap("512m"));
         assertEquals(-1, Format.parseHeap("lots"));
         assertEquals("80.3 MiB", Format.bytes(84_219_245));
-        assertEquals("21st", TenetLoader.ordinal(21));
-        assertEquals("12th", TenetLoader.ordinal(12));
+        assertEquals("21st", ForgeFastPaperLoader.ordinal(21));
+        assertEquals("12th", ForgeFastPaperLoader.ordinal(12));
     }
 }

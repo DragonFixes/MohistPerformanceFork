@@ -1,9 +1,9 @@
 @echo off
 setlocal
-rem Usage: publish-jar.bat [-Jar <path>] [-Project <tenet|tenet-loader>] [-McVersion <version>]
+rem Usage: publish-jar.bat [-Jar <path>] [-Project <forgefastpaper|forgefastpaper-loader>] [-McVersion <version>]
 rem                        [-Channel <stable|beta|experimental>] [-Commit <hash>] [-Changes <text>]
 rem                        [-ApiUrl <url>] [-Direct] [-DryRun] [-Force]
-rem Uploads a Tenet jar to api.drak.gg. Needs DRAKGG_API_TOKEN set.
+rem Uploads a ForgeFastPaper jar to api.drak.gg. Needs DRAKGG_API_TOKEN set.
 rem All arguments are forwarded unchanged to publish-jar.ps1; see Get-Help .\scripts\publish-jar.ps1 -Full.
 
 set "SCRIPT=%~dp0publish-jar.ps1"

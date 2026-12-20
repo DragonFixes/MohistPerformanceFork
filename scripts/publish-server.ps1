@@ -2,11 +2,11 @@
 
 <#
 .SYNOPSIS
-    Publishes the Tenet server jar to api.drak.gg.
+    Publishes the ForgeFastPaper server jar to api.drak.gg.
 
 .DESCRIPTION
     Uploads the newest projects\mohist\build\libs\mohist-*-server.jar as the next
-    build of project tenet, through publish-jar.ps1. Servers running the Tenet
+    build of project forgefastpaper, through publish-jar.ps1. Servers running the ForgeFastPaper
     loader pick it up on their next start.
 
     -Build runs .\gradlew.bat :mohist:mohistJar first and labels the build with HEAD. Without -Build the commit comes from
@@ -83,7 +83,7 @@ if ($Build) {
     if (-not $Commit) { $Commit = (git -C $root rev-parse HEAD).Trim() }
 }
 
-$forward = @{ Project = 'tenet'; Channel = $Channel }
+$forward = @{ Project = 'forgefastpaper'; Channel = $Channel }
 if ($Jar) { $forward.Jar = $Jar }
 if ($McVersion) { $forward.McVersion = $McVersion }
 if ($Commit) { $forward.Commit = $Commit }

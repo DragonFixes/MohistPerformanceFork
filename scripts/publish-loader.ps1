@@ -2,12 +2,12 @@
 
 <#
 .SYNOPSIS
-    Publishes the Tenet loader to api.drak.gg.
+    Publishes the ForgeFastPaper loader to api.drak.gg.
 
 .DESCRIPTION
-    Uploads deploy\loader\tenetloader.jar (from scripts\build-loader) as the
-    next build of project tenet-loader, through publish-jar.ps1. It is then
-    served at https://api.drak.gg/v1/software/server/tenet/loader/latest.
+    Uploads deploy\loader\forgefastpaperloader.jar (from scripts\build-loader) as the
+    next build of project forgefastpaper-loader, through publish-jar.ps1. It is then
+    served at https://api.drak.gg/v1/software/server/forgefastpaper/loader/latest.
     -Build runs build-loader (with its tests) first.
 
     The token comes from DRAKGG_API_TOKEN and is never printed.
@@ -16,14 +16,14 @@
     Run scripts\build-loader before publishing.
 
 .PARAMETER Jar
-    The jar to upload. Default: deploy\loader\tenetloader.jar.
+    The jar to upload. Default: deploy\loader\forgefastpaperloader.jar.
 
 .PARAMETER Channel
     Release channel: stable (default), beta or experimental.
 
 .PARAMETER Changes
     One-line summary of the release. Default: the subject of the newest commit
-    under tenet-loader\, which is also sent as the build's commit.
+    under forgefastpaper-loader\, which is also sent as the build's commit.
 
 .PARAMETER DryRun
     Show what would be uploaded without uploading.
@@ -64,12 +64,12 @@ if ($Build) {
     }
 }
 
-$forward = @{ Project = 'tenet-loader'; Channel = $Channel }
+$forward = @{ Project = 'forgefastpaper-loader'; Channel = $Channel }
 if ($Jar) { $forward.Jar = $Jar }
 # The loader's release is labelled with the newest commit that touched the loader,
 # not HEAD, which is usually server work.
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$loaderCommit = git -C $root log -1 --format=%H -- tenet-loader 2>$null
+$loaderCommit = git -C $root log -1 --format=%H -- forgefastpaper-loader 2>$null
 if ($loaderCommit) {
     $forward.Commit = $loaderCommit.Trim()
     if (-not $Changes) { $Changes = (git -C $root log -1 --format=%s $forward.Commit).Trim() }

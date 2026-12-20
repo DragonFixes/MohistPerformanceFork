@@ -2,7 +2,7 @@
 setlocal
 rem Usage: publish-loader.bat [-Build] [-Jar <path>] [-Channel <stable|beta|experimental>]
 rem                           [-Changes <text>] [-DryRun] [-Force]
-rem Publishes deploy\loader\tenetloader.jar to api.drak.gg. Needs DRAKGG_API_TOKEN set.
+rem Publishes deploy\loader\forgefastpaperloader.jar to api.drak.gg. Needs DRAKGG_API_TOKEN set.
 rem All arguments are forwarded unchanged to publish-loader.ps1; see Get-Help .\scripts\publish-loader.ps1 -Full.
 
 set "SCRIPT=%~dp0publish-loader.ps1"

@@ -2,10 +2,10 @@ plugins {
     java
 }
 
-group = "gg.drak.tenet"
+group = "gg.drak.forgefastpaper"
 version = providers.gradleProperty("loaderVersion").getOrElse("1.0.0")
 
-// Minecraft version the loader asks for by default, read from the Tenet build.
+// Minecraft version the loader asks for by default, read from the ForgeFastPaper build.
 val mcVersion = providers.fileContents(layout.projectDirectory.file("../build.gradle")).asText.map { text ->
     Regex("""(?m)^\s*MC_VERSION\s*=\s*'([^']+)'""").find(text)?.groupValues?.get(1) ?: "1.20.1"
 }
@@ -28,7 +28,7 @@ dependencies {
 
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = Charsets.UTF_8.name()
-    // Java 8 bytecode: any JVM can start the loader and be told which Java Tenet needs.
+    // Java 8 bytecode: any JVM can start the loader and be told which Java ForgeFastPaper needs.
     options.release = 8
     options.compilerArgs.add("-Xlint:-options")
 }
@@ -42,14 +42,14 @@ tasks.test {
 }
 
 tasks.jar {
-    archiveFileName = "tenetloader.jar"
+    archiveFileName = "forgefastpaperloader.jar"
     inputs.property("mcVersion", mcVersion)
     manifest {
         attributes(
-            "Main-Class" to "gg.drak.tenet.loader.TenetLoader",
-            "Implementation-Title" to "Tenet Loader",
+            "Main-Class" to "gg.drak.forgefastpaper.loader.ForgeFastPaperLoader",
+            "Implementation-Title" to "ForgeFastPaper Loader",
             "Implementation-Version" to project.version,
-            "Tenet-Minecraft-Version" to mcVersion.get(),
+            "ForgeFastPaper-Minecraft-Version" to mcVersion.get(),
         )
     }
 }

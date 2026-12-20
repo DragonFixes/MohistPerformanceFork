@@ -13,8 +13,8 @@ import java.util.jar.Manifest;
  *
  * <p>The JVM resolves {@code Class-Path} entries against the folder that holds the jar, while
  * the launcher installs {@code libraries/} into the working directory. The two agree when the
- * jar sits in the server folder. When it runs from elsewhere, such as the Tenet loader's
- * {@code cache/tenet/}, the entries point at nothing and classes like
+ * jar sits in the server folder. When it runs from elsewhere, such as the ForgeFastPaper loader's
+ * {@code cache/forgefastpaper/}, the entries point at nothing and classes like
  * {@code cpw.mods.bootstraplauncher.BootstrapLauncher} cannot load. This appends the working
  * directory's copy of every entry the JVM could not find.
  */
@@ -36,7 +36,7 @@ public final class ServerClassPath {
             if (manifest == null) return;
             classPath = manifest.getMainAttributes().getValue(Attributes.Name.CLASS_PATH);
         } catch (IOException e) {
-            System.err.println("[Tenet] Could not read the manifest of " + jar + ": " + e.getMessage());
+            System.err.println("[ForgeFastPaper] Could not read the manifest of " + jar + ": " + e.getMessage());
             return;
         }
         if (classPath == null) return;

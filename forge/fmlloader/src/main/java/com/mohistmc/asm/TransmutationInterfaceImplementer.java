@@ -27,7 +27,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  */
 public class TransmutationInterfaceImplementer implements Implementer {
 
-    private static final Logger LOGGER = LogManager.getLogger("Tenet");
+    private static final Logger LOGGER = LogManager.getLogger("ForgeFastPaper");
 
     private static final String OUTER = "cool/furry/mc/forge/projectexpansion/block/entity/BlockEntityTransmutationInterface";
     private static final String INNER = OUTER + "$ItemHandler";

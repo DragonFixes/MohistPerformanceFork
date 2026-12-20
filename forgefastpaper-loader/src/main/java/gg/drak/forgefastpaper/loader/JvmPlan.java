@@ -1,4 +1,4 @@
-package gg.drak.tenet.loader;
+package gg.drak.forgefastpaper.loader;
 
 import java.util.ArrayList;
 import java.util.Collections;

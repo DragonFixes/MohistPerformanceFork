@@ -2,11 +2,11 @@
 
 <#
 .SYNOPSIS
-    Builds the Tenet loader and copies it to deploy\loader\tenetloader.jar.
+    Builds the ForgeFastPaper loader and copies it to deploy\loader\forgefastpaperloader.jar.
 
 .DESCRIPTION
-    Runs the standalone tenet-loader Gradle build (tests included) with the
-    repository's Gradle wrapper, then copies tenetloader.jar into
+    Runs the standalone forgefastpaper-loader Gradle build (tests included) with the
+    repository's Gradle wrapper, then copies forgefastpaperloader.jar into
     deploy\loader\ (git-ignored). Exits non-zero when the build fails.
 
 .PARAMETER Version
@@ -36,11 +36,11 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $gradlew = Join-Path $root 'gradlew.bat'
-$built = Join-Path $root 'tenet-loader\build\libs\tenetloader.jar'
+$built = Join-Path $root 'forgefastpaper-loader\build\libs\forgefastpaperloader.jar'
 $target = Join-Path $root 'deploy\loader'
 
 try {
-    $gradleArgs = @('-p', 'tenet-loader', ($(if ($SkipTests) { 'jar' } else { 'build' })), "-PloaderVersion=$Version")
+    $gradleArgs = @('-p', 'forgefastpaper-loader', ($(if ($SkipTests) { 'jar' } else { 'build' })), "-PloaderVersion=$Version")
     Write-Host "> gradlew $($gradleArgs -join ' ')" -ForegroundColor Cyan
     Write-Host "> copy $built -> $target"
     if ($DryRun) { exit 0 }
@@ -55,7 +55,7 @@ try {
     if (-not (Test-Path -LiteralPath $built)) { throw "Build produced no jar at $built" }
     New-Item -ItemType Directory -Force -Path $target | Out-Null
     Copy-Item -LiteralPath $built -Destination $target -Force
-    Write-Host "Loader $Version -> $(Join-Path $target 'tenetloader.jar')" -ForegroundColor Green
+    Write-Host "Loader $Version -> $(Join-Path $target 'forgefastpaperloader.jar')" -ForegroundColor Green
     exit 0
 } catch {
     Write-Host "build-loader: $($_.Exception.Message)" -ForegroundColor Red

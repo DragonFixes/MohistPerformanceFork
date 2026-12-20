@@ -4,9 +4,9 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 /**
- * Registers {@value #CONFIG}, the mixin config holding Tenet's optimizations for third-party mods.
+ * Registers {@value #CONFIG}, the mixin config holding ForgeFastPaper's optimizations for third-party mods.
  * <p>
- * Mods declare their mixin configs in their jar manifest; Tenet's own classes are not a mod jar Mixin scans, so
+ * Mods declare their mixin configs in their jar manifest; ForgeFastPaper's own classes are not a mod jar Mixin scans, so
  * the config is added through Mixin's API while the launch is being set up, before any game class is transformed.
  * Mixin only selects configs added before its first transformation, which is why this cannot wait for a mod
  * event. Mixin lives in the same launcher layer as this class but is not a compile dependency of fmlloader, so it
@@ -18,7 +18,7 @@ import org.apache.logging.log4j.Logger;
  */
 public final class TenetMixins {
 
-    private static final Logger LOGGER = LogManager.getLogger("Tenet");
+    private static final Logger LOGGER = LogManager.getLogger("ForgeFastPaper");
     static final String CONFIG = "tenet.mixins.json";
 
     private static boolean registered;
@@ -32,7 +32,7 @@ public final class TenetMixins {
         }
         registered = true;
         if ("false".equalsIgnoreCase(System.getProperty("tenet.mixins"))) {
-            LOGGER.info("Tenet mod optimization mixins disabled by -Dtenet.mixins=false");
+            LOGGER.info("ForgeFastPaper mod optimization mixins disabled by -Dtenet.mixins=false");
             return;
         }
         try {

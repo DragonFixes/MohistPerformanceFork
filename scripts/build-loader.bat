@@ -1,7 +1,7 @@
 @echo off
 setlocal
 rem Usage: build-loader.bat [-Version <version>] [-SkipTests] [-DryRun]
-rem Builds the Tenet loader and copies it to deploy\loader\tenetloader.jar.
+rem Builds the ForgeFastPaper loader and copies it to deploy\loader\forgefastpaperloader.jar.
 rem All arguments are forwarded unchanged to build-loader.ps1; see Get-Help .\scripts\build-loader.ps1 -Full.
 
 set "SCRIPT=%~dp0build-loader.ps1"

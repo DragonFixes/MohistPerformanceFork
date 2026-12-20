@@ -1,4 +1,4 @@
-package gg.drak.tenet.loader;
+package gg.drak.forgefastpaper.loader;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -30,7 +30,7 @@ import java.util.regex.Pattern;
  * typed into a terminal or server panel reach the server directly, and the loader
  * exits with the server's exit code so restart scripts behave as with a plain jar.
  */
-public final class TenetLoader {
+public final class ForgeFastPaperLoader {
 
     /** How long the server gets to save and stop after the loader is told to quit. */
     private static final long SHUTDOWN_GRACE_SECONDS = 90;
@@ -44,7 +44,7 @@ public final class TenetLoader {
     private volatile Process child;
     private volatile boolean stopping;
 
-    private TenetLoader(Console console, Path serverDir, String loaderVersion, String defaultMcVersion) {
+    private ForgeFastPaperLoader(Console console, Path serverDir, String loaderVersion, String defaultMcVersion) {
         this.console = console;
         this.serverDir = serverDir;
         this.loaderVersion = loaderVersion;
@@ -67,7 +67,7 @@ public final class TenetLoader {
         }
 
         Console console = new Console(System.out, Console.detectColors(config.get("colors")));
-        TenetLoader loader = new TenetLoader(console, serverDir, loaderVersion, mcVersion);
+        ForgeFastPaperLoader loader = new ForgeFastPaperLoader(console, serverDir, loaderVersion, mcVersion);
         int code;
         try {
             code = loader.run(config, args);
@@ -398,7 +398,7 @@ public final class TenetLoader {
 
     private static Manifest readManifest() {
         try {
-            java.net.URL location = TenetLoader.class.getProtectionDomain().getCodeSource().getLocation();
+            java.net.URL location = ForgeFastPaperLoader.class.getProtectionDomain().getCodeSource().getLocation();
             try (java.util.jar.JarFile jar = new java.util.jar.JarFile(new File(location.toURI()))) {
                 return jar.getManifest();
             }
