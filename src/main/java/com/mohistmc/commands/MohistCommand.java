@@ -57,6 +57,8 @@ public class MohistCommand extends Command {
         this.description = "Mohist related commands";
         this.usageMessage = "/mohist [mods|playermods|reload|version|channels_incom|channels_outgo|speed|cleardropitem|memoryfix|config]";
         this.setPermission("mohist.command.mohist");
+        // SimpleCommandMap removes aliases it cannot register from this list, so it must be mutable.
+        this.setAliases(new ArrayList<>(List.of("ffp", "fastforgepaper", "forgefastpaper")));
     }
 
     @Override
