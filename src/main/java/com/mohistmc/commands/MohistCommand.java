@@ -18,6 +18,7 @@
 
 package com.mohistmc.commands;
 
+import com.mohistmc.MohistConfig;
 import com.mohistmc.MohistMC;
 import com.mohistmc.ai.koukou.AIConfig;
 import com.mohistmc.api.PlayerAPI;
@@ -32,6 +33,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import org.bukkit.Bukkit;
@@ -48,12 +50,12 @@ import org.spigotmc.SpigotConfig;
 
 public class MohistCommand extends Command {
 
-    private final List<String> params = Arrays.asList("mods", "playermods", "reload", "version", "channels_incom", "channels_outgo", "speed", "printthreadcost", "cleardropitem", "memoryfix");
+    private final List<String> params = Arrays.asList("mods", "playermods", "reload", "version", "channels_incom", "channels_outgo", "speed", "printthreadcost", "cleardropitem", "memoryfix", "config");
 
     public MohistCommand(String name) {
         super(name);
         this.description = "Mohist related commands";
-        this.usageMessage = "/mohist [mods|playermods|reload|version|channels_incom|channels_outgo|speed|cleardropitem|memoryfix]";
+        this.usageMessage = "/mohist [mods|playermods|reload|version|channels_incom|channels_outgo|speed|cleardropitem|memoryfix|config]";
         this.setPermission("mohist.command.mohist");
     }
 
@@ -72,6 +74,15 @@ public class MohistCommand extends Command {
             }
             else if (args.length == 2 && args[0].equalsIgnoreCase("cleardropitem")) {
                 return Bukkit.getWorldsByName().stream().toList();
+            } else if (args.length == 2 && args[0].equalsIgnoreCase("config")) {
+                return Stream.of("infinite-power")
+                        .filter(o -> o.startsWith(args[1].toLowerCase(Locale.ENGLISH)))
+                        .toList();
+            } else if (args.length == 3 && args[0].equalsIgnoreCase("config")
+                    && args[1].equalsIgnoreCase("infinite-power")) {
+                return Stream.of("true", "false")
+                        .filter(v -> v.startsWith(args[2].toLowerCase(Locale.ENGLISH)))
+                        .toList();
             }
         }
 
@@ -199,12 +210,44 @@ public class MohistCommand extends Command {
             case "memoryfix" -> {
                 sender.sendMessage(ChatColor.GREEN + MemoryUtils.setProcessWorkingSetSize(50, 100));
             }
+            case "config" -> {
+                return configCommand(sender, commandLabel, args);
+            }
             default -> {
                 sender.sendMessage(ChatColor.RED + "Usage: " + usageMessage);
                 return false;
             }
         }
 
+        return true;
+    }
+
+    /** {@code /mohist config infinite-power (<true|false>)}: shows or sets {@code custom.infinite_power}. */
+    private static boolean configCommand(CommandSender sender, String label, String[] args) {
+        String usage = "/" + label + " config infinite-power (<true|false>)";
+        if (args.length < 2 || !args[1].equalsIgnoreCase("infinite-power")) {
+            sender.sendMessage(ChatColor.RED + "Usage: " + usage);
+            return true;
+        }
+        if (args.length == 2) {
+            sender.sendMessage(ChatColor.GRAY + "Infinite power is " + (MohistConfig.custom_infinite_power ? "on" : "off") + ".");
+            sender.sendMessage(ChatColor.GRAY + "Usage: " + usage);
+            return true;
+        }
+        Boolean enabled = switch (args[2].toLowerCase(Locale.ENGLISH)) {
+            case "true", "on" -> Boolean.TRUE;
+            case "false", "off" -> Boolean.FALSE;
+            default -> null;
+        };
+        if (enabled == null) {
+            sender.sendMessage(ChatColor.RED + "Usage: " + usage);
+            return true;
+        }
+        boolean saved = MohistConfig.setInfinitePower(enabled);
+        sender.sendMessage(ChatColor.GREEN + "Infinite power " + (enabled ? "enabled" : "disabled") + ".");
+        if (!saved) {
+            sender.sendMessage(ChatColor.RED + "Could not save mohist.yml; the change lasts until restart. See the console.");
+        }
         return true;
     }
 
