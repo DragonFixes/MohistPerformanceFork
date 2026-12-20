@@ -34,15 +34,21 @@ public class TenetMixinPlugin implements IMixinConfigPlugin {
     /** AE2 releases whose storage and crafting classes match what the AE2 mixins were written against. */
     private static final Set<String> AE2 = Set.of("15.4.10", "15.4.11", "15.4.12");
     private static final Set<String> ADVANCED_AE = Set.of("1.3.6-1.20.1");
+    private static final Set<String> POWAH = Set.of("5.0.11");
 
     /** Required mod id and accepted versions, per mixin (simple class name relative to the mixin package). */
-    private static final Map<String, Map<String, Set<String>>> REQUIREMENTS = Map.of(
-            "ae2.CompositeStorageMixin", Map.of("ae2", AE2),
-            "ae2.CompositeStorageInventoryCacheMixin", Map.of("ae2", AE2),
-            "ae2.MEInventoryHandlerMixin", Map.of("ae2", AE2),
-            "ae2.ItemHandlerFacadeMixin", Map.of("ae2", AE2),
-            "ae2.CraftingProviderListAccessor", Map.of("ae2", AE2),
-            "advancedae.AdvCraftingCPULogicMixin", Map.of("ae2", AE2, "advanced_ae", ADVANCED_AE)
+    private static final Map<String, Map<String, Set<String>>> REQUIREMENTS = Map.ofEntries(
+            Map.entry("ae2.CompositeStorageMixin", Map.of("ae2", AE2)),
+            Map.entry("ae2.CompositeStorageInventoryCacheMixin", Map.of("ae2", AE2)),
+            Map.entry("ae2.MEInventoryHandlerMixin", Map.of("ae2", AE2)),
+            Map.entry("ae2.ItemHandlerFacadeMixin", Map.of("ae2", AE2)),
+            Map.entry("ae2.CraftingProviderListAccessor", Map.of("ae2", AE2)),
+            Map.entry("advancedae.AdvCraftingCPULogicMixin", Map.of("ae2", AE2, "advanced_ae", ADVANCED_AE)),
+            // custom.infinite_power: these check com.mohistmc.feature.InfinitePower at run time
+            Map.entry("power.AE2EnergyServiceMixin", Map.of("ae2", AE2)),
+            Map.entry("power.AE2PoweredBlockEntityMixin", Map.of("ae2", AE2)),
+            Map.entry("power.AE2PoweredItemMixin", Map.of("ae2", AE2)),
+            Map.entry("power.PowahEnergyMixin", Map.of("powah", POWAH))
     );
 
     private String mixinPackage;

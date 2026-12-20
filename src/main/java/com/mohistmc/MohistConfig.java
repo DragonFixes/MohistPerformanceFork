@@ -16,6 +16,7 @@ import com.mohistmc.commands.PermissionCommand;
 import com.mohistmc.commands.PingCommand;
 import com.mohistmc.commands.PluginCommand;
 import com.mohistmc.commands.ShowsCommand;
+import com.mohistmc.feature.InfinitePower;
 import com.mohistmc.plugins.MohistPlugin;
 import com.mohistmc.util.YamlUtils;
 import java.io.File;
@@ -106,6 +107,27 @@ public class MohistConfig {
 
     public static void save() {
         YamlUtils.save(mohistyml, yml);
+    }
+
+    /**
+     * Sets {@code custom.infinite_power}, applies it at once and writes it to the settings file, so it survives a
+     * restart and a {@code /mohist reload}.
+     *
+     * @return whether the file was written
+     */
+    public static boolean setInfinitePower(boolean enabled) {
+        custom_infinite_power = enabled;
+        InfinitePower.enabled = enabled;
+        config.set("custom.infinite_power", enabled);
+        // yml is a second view of the same file that save() writes back, so it must not hold the old value.
+        yml.set("custom.infinite_power", enabled);
+        try {
+            config.save(CONFIG_FILE);
+            return true;
+        } catch (IOException ex) {
+            Bukkit.getLogger().log(Level.SEVERE, "Could not save " + CONFIG_FILE, ex);
+            return false;
+        }
     }
 
     public static void registerCommands() {
@@ -285,6 +307,7 @@ public class MohistConfig {
     public static boolean custom_raid_no_emerald;
     public static int custom_lava_speed_normal;
     public static int custom_lava_speed_nether;
+    public static boolean custom_infinite_power;
     public static String ping_status_version;
 
     public static boolean spark_enabled;
@@ -428,6 +451,8 @@ public class MohistConfig {
         custom_raid_no_emerald = getBoolean("custom.raid_no_emerald", false);
         custom_lava_speed_normal = getInt("custom.lava_speed.normal", 30);
         custom_lava_speed_nether = getInt("custom.lava_speed.nether", 10);
+        custom_infinite_power = getBoolean("custom.infinite_power", false);
+        InfinitePower.enabled = custom_infinite_power;
 
         getBoolean("keepinventory.world.inventory", false);
         getBoolean("keepinventory.world.exp", false);

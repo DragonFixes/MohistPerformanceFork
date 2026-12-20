@@ -10,7 +10,11 @@
     "ae2.MEInventoryHandlerMixin",
     "ae2.ItemHandlerFacadeMixin",
     "ae2.CraftingProviderListAccessor",
-    "advancedae.AdvCraftingCPULogicMixin"
+    "advancedae.AdvCraftingCPULogicMixin",
+    "power.AE2EnergyServiceMixin",
+    "power.AE2PoweredBlockEntityMixin",
+    "power.AE2PoweredItemMixin",
+    "power.PowahEnergyMixin"
   ],
   "injectors": {
     "defaultRequire": 1

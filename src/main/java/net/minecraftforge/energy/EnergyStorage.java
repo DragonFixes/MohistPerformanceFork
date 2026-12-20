@@ -45,6 +45,18 @@ public class EnergyStorage implements IEnergyStorage, INBTSerializable<Tag>
         this.energy = Math.max(0 , Math.min(capacity, energy));
     }
 
+    // ForgeFastPaper start - infinite power
+    /**
+     * Fills the buffer when {@code custom.infinite_power} is on. Runs before every read and extract, so subclasses
+     * that read {@link #energy} directly after one of those calls see a full buffer too.
+     */
+    private void ffp$refill()
+    {
+        if (com.mohistmc.feature.InfinitePower.enabled)
+            this.energy = this.capacity;
+    }
+    // ForgeFastPaper end - infinite power
+
     @Override
     public int receiveEnergy(int maxReceive, boolean simulate)
     {
@@ -63,6 +75,7 @@ public class EnergyStorage implements IEnergyStorage, INBTSerializable<Tag>
         if (!canExtract())
             return 0;
 
+        ffp$refill(); // ForgeFastPaper - infinite power
         int energyExtracted = Math.min(energy, Math.min(this.maxExtract, maxExtract));
         if (!simulate)
             energy -= energyExtracted;
@@ -72,6 +85,7 @@ public class EnergyStorage implements IEnergyStorage, INBTSerializable<Tag>
     @Override
     public int getEnergyStored()
     {
+        ffp$refill(); // ForgeFastPaper - infinite power
         return energy;
     }
 
