@@ -564,6 +564,18 @@
        return new TickTask(this.f_129766_, p_129852_);
     }
  
+@@ -770,6 +_,11 @@
+       return optional.flatMap((p_272386_) -> {
+          try {
+             BufferedImage bufferedimage = ImageIO.read(p_272386_.toFile());
++            // ImageIO.read returns null when no installed reader recognizes the file's format.
++            if (bufferedimage == null) {
++               f_129750_.warn("Couldn't load server icon {}: not a readable image, it must be a 64x64 PNG", p_272386_);
++               return Optional.empty();
++            }
+             Preconditions.checkState(bufferedimage.getWidth() == 64, "Must be 64 pixels wide");
+             Preconditions.checkState(bufferedimage.getHeight() == 64, "Must be 64 pixels high");
+             ByteArrayOutputStream bytearrayoutputstream = new ByteArrayOutputStream();
 @@ -779,6 +_,7 @@
              f_129750_.error("Couldn't load server icon", (Throwable)exception);
              return Optional.empty();
